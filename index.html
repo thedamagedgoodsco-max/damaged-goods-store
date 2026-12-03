@@ -205,7 +205,7 @@
         <a class="btn btn-primary" href="#products">Browse Products</a>
         <a class="btn btn-gold" href="#atc-card">Agentic Team Console — From $29</a>
         <a class="btn btn-ghost" href="#wfv-card">workflowvideo CLI — $0.99</a>
-        <a class="btn btn-ghost" href="#victory-card">Project Victory — Live Simulator</a>
+        <a class="btn btn-ghost" href="#victory-card">Project Victory — $4.99</a>
       </div>
     </section>
 
@@ -319,22 +319,23 @@
 
           <div class="price-box">
             <div>
-              <div class="price-val">Free</div>
-              <div style="font-size:12px;color:var(--muted);">Interactive Browser Sandbox</div>
+              <div class="price-val">$4.99</div>
+              <div style="font-size:12px;color:var(--muted);">One-time purchase · Offline Bundle</div>
             </div>
-            <div class="price-scope">6 playable incident arenas<br/>0% production blast radius</div>
+            <div class="price-scope">6 playable incident arenas<br/>HTML simulator + 2 PDF field guides</div>
           </div>
 
           <ul class="feats">
             <li>6 playable arenas (503 Cascade, 403 IAM, 759 SCC Storm, DNS MX, FinOps, 2-Phase Chaos).</li>
             <li>Live 5-node SVG Topology + passive <span class="mono">NODE 05</span> Event Listener tap.</li>
             <li>Socratic AI Hint Coach, anti-pattern trap detection &amp; Post-Mortem Receipt.</li>
-            <li>100% offline single-file HTML build — launch directly in your browser.</li>
+            <li>100% offline single-file HTML build + companion PDFs (<span class="mono">project-victory-v0.1.0.zip</span>).</li>
           </ul>
 
           <div class="card-footer">
-            <a id="victory-launch" class="btn btn-primary" href="./victory_simulator.html" target="_blank" rel="noopener">Launch Live Sandbox</a>
-            <a id="victory-access" class="btn btn-ghost" href="mailto:TheDamagedGoodsco@gmail.com?subject=Project%20Victory%20Early%20Access">Request Early Access</a>
+            <a id="victory-buy" class="btn btn-primary" href="https://damagedgoods4.gumroad.com/l/project-victory" target="_blank" rel="noopener">Buy &amp; Download ($4.99)</a>
+            <a id="victory-launch" class="btn btn-ghost" href="./victory_simulator.html" target="_blank" rel="noopener">Launch Live Sandbox</a>
+            <div class="sha-pill mono"><strong>SHA-256 (v0.1.0 .zip):</strong> 59bf96883dfade0f5b14a2b50bad209af17facc8759fd33e0aa095da7b099c29</div>
           </div>
         </article>
       </div>
@@ -418,6 +419,8 @@
       });
 
       if (wfv.buyUrl) document.getElementById('wfv-buy').href = wfv.buyUrl;
+      const vic = (cfg.products && cfg.products.victorySimulator) || {};
+      if (vic.buyUrl) document.getElementById('victory-buy').href = vic.buyUrl;
       if (cfg.gumroadProfileUrl) {
         document.getElementById('nav-store').href = cfg.gumroadProfileUrl;
         document.getElementById('foot-gumroad').href = cfg.gumroadProfileUrl;

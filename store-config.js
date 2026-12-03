@@ -31,6 +31,7 @@ window.DG_STORE_CONFIG = {
       buyUrl: 'https://damagedgoods4.gumroad.com/l/workflowvideo-cli'
     },
     victorySimulator: {
+      buyUrl: 'https://damagedgoods4.gumroad.com/l/project-victory',
       sandboxUrl: './victory_simulator.html',
       earlyAccessUrl: 'mailto:TheDamagedGoodsco@gmail.com?subject=Project%20Victory%20Early%20Access'
     }
