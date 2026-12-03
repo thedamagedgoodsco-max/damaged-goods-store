@@ -19,16 +19,20 @@ window.DG_STORE_CONFIG = {
     refundWindow: '14-day refund guarantee for unactivated licenses or unresolved technical issues',
     privacy: 'Zero telemetry in all tools; payments processed securely by Gumroad'
   },
-  gumroadProfileUrl: 'https://thedamagedgoodsco.gumroad.com',
+  gumroadProfileUrl: 'https://damagedgoods4.gumroad.com',
   githubSponsorsUrl: 'https://github.com/sponsors/thedamagedgoodsco-max',
   products: {
     agenticTeamConsole: {
-      soloUrl: 'https://thedamagedgoodsco.gumroad.com/l/agentic-team-console?variant=Solo',
-      teamUrl: 'https://thedamagedgoodsco.gumroad.com/l/agentic-team-console?variant=Team',
+      soloUrl: 'https://damagedgoods4.gumroad.com/l/agentic-team-console?variant=Solo',
+      teamUrl: 'https://damagedgoods4.gumroad.com/l/agentic-team-console?variant=Team',
       enterpriseUrl: 'mailto:TheDamagedGoodsco@gmail.com?subject=Agentic%20Team%20Console%20Enterprise%20License%20(%24299)'
     },
     workflowvideo: {
-      buyUrl: 'https://thedamagedgoodsco.gumroad.com/l/workflowvideo-cli'
+      buyUrl: 'https://damagedgoods4.gumroad.com/l/workflowvideo-cli'
+    },
+    victorySimulator: {
+      sandboxUrl: './victory_simulator.html',
+      earlyAccessUrl: 'mailto:TheDamagedGoodsco@gmail.com?subject=Project%20Victory%20Early%20Access'
     }
   }
 };

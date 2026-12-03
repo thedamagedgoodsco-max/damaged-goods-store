@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Zero-bloat, cryptographically licensed commercial tools for AI builders and terminal workflows by The Damaged Goods Collective." />
+  <meta property="og:title" content="The Damaged Goods Collective — Commercial Software Store" />
+  <meta property="og:description" content="Agentic Team Console, workflowvideo CLI, and Project Victory Stress Test Simulator." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23070b14' stroke='%232dd4bf' stroke-width='3'/><circle cx='16' cy='16' r='5' fill='%232dd4bf'/></svg>" />
   <title>The Damaged Goods Collective — Commercial Developer Tools</title>
   <link rel="canonical" href="https://thedamagedgoodsco.com/" />
   <style>
@@ -82,8 +87,34 @@
     /* Products Grid */
     .section-title { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 8px; }
     .section-sub { margin: 0 0 26px; color: var(--muted); font-size: 15px; }
-    .products { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 24px; margin-bottom: 48px; }
-    @media (max-width: 540px) { .products { grid-template-columns: 1fr; } .nav-links a:not(.nav-cta) { display: none; } }
+    .products { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; margin-bottom: 48px; }
+    @media (max-width: 540px) {
+      .products { grid-template-columns: 1fr; }
+      .nav-inner { min-height: 64px; height: auto; padding-top: 10px; padding-bottom: 10px; gap: 8px; }
+      .nav-links a:not(.nav-cta) { display: none; }
+      .nav-links .nav-cta { white-space: nowrap; padding: 8px 12px; font-size: 12px; line-height: 1.2; }
+    }
+    .nowrap-flag { white-space: nowrap; }
+    .victory-cover {
+      aspect-ratio: 16 / 9;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: radial-gradient(circle at 80% 20%, rgba(56, 189, 248, 0.18), transparent 55%),
+                  radial-gradient(circle at 20% 80%, rgba(45, 212, 191, 0.16), transparent 55%),
+                  #020617;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-family: 'SF Mono', Menlo, Monaco, Consolas, monospace;
+    }
+    .vc-bar { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+    .vc-dot { width: 9px; height: 9px; border-radius: 999px; display: inline-block; }
+    .vc-r { background: #ff5f56; } .vc-y { background: #ffbd2e; } .vc-g { background: #27c93f; }
+    .vc-tag { margin-left: auto; color: var(--mint); font-weight: 700; letter-spacing: 0.06em; }
+    .vc-cmd { color: var(--mint); font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+    .vc-status { color: #38bdf8; font-size: 12px; }
+    .vc-price { align-self: flex-end; color: var(--gold); font-size: 11px; font-weight: 800; letter-spacing: 0.05em; }
 
     .card {
       background: linear-gradient(180deg, rgba(22, 32, 54, 0.9) 0%, var(--surface) 100%);
@@ -160,7 +191,7 @@
         <a href="#verify">Verify &amp; Licensing</a>
         <a id="nav-sponsors" href="https://github.com/sponsors/thedamagedgoodsco-max" target="_blank" rel="noopener">GitHub Sponsors</a>
         <a id="nav-support" href="mailto:TheDamagedGoodsco@gmail.com">Support</a>
-        <a id="nav-store" class="nav-cta" href="https://thedamagedgoodsco.gumroad.com" target="_blank" rel="noopener">Open Gumroad Store</a>
+        <a id="nav-store" class="nav-cta" href="https://damagedgoods4.gumroad.com" target="_blank" rel="noopener">Open Gumroad Store</a>
       </div>
     </div>
   </nav>
@@ -174,6 +205,7 @@
         <a class="btn btn-primary" href="#products">Browse Products</a>
         <a class="btn btn-gold" href="#atc-card">Agentic Team Console — From $29</a>
         <a class="btn btn-ghost" href="#wfv-card">workflowvideo CLI — $0.99</a>
+        <a class="btn btn-ghost" href="#victory-card">Project Victory — Live Simulator</a>
       </div>
     </section>
 
@@ -219,7 +251,7 @@
           </ul>
 
           <div class="card-footer">
-            <a id="atc-buy" class="btn btn-primary" href="https://thedamagedgoodsco.gumroad.com/l/agentic-team-console?variant=Solo" target="_blank" rel="noopener">Buy Solo License ($29)</a>
+            <a id="atc-buy" class="btn btn-primary" href="https://damagedgoods4.gumroad.com/l/agentic-team-console?variant=Solo" target="_blank" rel="noopener">Buy Solo License ($29)</a>
             <div class="sha-pill mono"><strong>SHA-256 (v1.2.0 .zip):</strong> f983987262fdfcf5434b9945052602003d60533b0ea12db17b65822e4c2aba01</div>
           </div>
         </article>
@@ -255,8 +287,54 @@
           </ul>
 
           <div class="card-footer">
-            <a id="wfv-buy" class="btn btn-gold" href="https://thedamagedgoodsco.gumroad.com/l/workflowvideo-cli" target="_blank" rel="noopener">Buy workflowvideo CLI ($0.99)</a>
+            <a id="wfv-buy" class="btn btn-gold" href="https://damagedgoods4.gumroad.com/l/workflowvideo-cli" target="_blank" rel="noopener">Buy workflowvideo CLI ($0.99)</a>
             <div class="sha-pill mono"><strong>SHA-256 (v1.0.0 .zip):</strong> e317a969e2dea0f96b60390626977e88ce92e44228d4d8a8abadcf8512bf7ee6</div>
+          </div>
+        </article>
+
+        <!-- Project "Victory" Stress Test Simulator -->
+        <article id="victory-card" class="card">
+          <div>
+            <div class="victory-cover" aria-hidden="true">
+              <div class="vc-bar">
+                <span class="vc-dot vc-r"></span>
+                <span class="vc-dot vc-y"></span>
+                <span class="vc-dot vc-g"></span>
+                <span class="vc-tag">TECH ED · SANDBOX ENGINE</span>
+              </div>
+              <div>
+                <div class="vc-cmd">&gt;_ victory launch --arena iam-lockout-403</div>
+                <div class="vc-status">[SIM LIVE] 0% BLAST RADIUS · NODE 05: LISTENING</div>
+              </div>
+              <div class="vc-price">LIVE SANDBOX / EARLY ACCESS</div>
+            </div>
+            <div class="card-top" style="margin-top: 16px;">
+              <div>
+                <span class="badge badge-mint">v0.1 · Standalone HTML · Zero Deps</span>
+                <h3>Project &ldquo;Victory&rdquo; Stress Test Simulator</h3>
+                <p class="card-desc">Interactive incident flight simulator — diagnose outages, untangle IAM lockouts, neutralize alert storms &amp; contain FinOps spikes under an SLA clock.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="price-box">
+            <div>
+              <div class="price-val">Free</div>
+              <div style="font-size:12px;color:var(--muted);">Interactive Browser Sandbox</div>
+            </div>
+            <div class="price-scope">6 playable incident arenas<br/>0% production blast radius</div>
+          </div>
+
+          <ul class="feats">
+            <li>6 playable arenas (503 Cascade, 403 IAM, 759 SCC Storm, DNS MX, FinOps, 2-Phase Chaos).</li>
+            <li>Live 5-node SVG Topology + passive <span class="mono">NODE 05</span> Event Listener tap.</li>
+            <li>Socratic AI Hint Coach, anti-pattern trap detection &amp; Post-Mortem Receipt.</li>
+            <li>100% offline single-file HTML build — launch directly in your browser.</li>
+          </ul>
+
+          <div class="card-footer">
+            <a id="victory-launch" class="btn btn-primary" href="./victory_simulator.html" target="_blank" rel="noopener">Launch Live Sandbox</a>
+            <a id="victory-access" class="btn btn-ghost" href="mailto:TheDamagedGoodsco@gmail.com?subject=Project%20Victory%20Early%20Access">Request Early Access</a>
           </div>
         </article>
       </div>
@@ -290,7 +368,7 @@
     <span>
       <a id="foot-domain" href="https://thedamagedgoodsco.com" target="_blank" rel="noopener">thedamagedgoodsco.com</a> ·
       <a id="foot-support" href="mailto:TheDamagedGoodsco@gmail.com">TheDamagedGoodsco@gmail.com</a> ·
-      <a id="foot-gumroad" href="https://thedamagedgoodsco.gumroad.com" target="_blank" rel="noopener">Gumroad</a> ·
+      <a id="foot-gumroad" href="https://damagedgoods4.gumroad.com" target="_blank" rel="noopener">Gumroad</a> ·
       <a id="foot-sponsors" href="https://github.com/sponsors/thedamagedgoodsco-max" target="_blank" rel="noopener">GitHub Sponsors</a>
     </span>
   </footer>

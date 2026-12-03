@@ -1,0 +1,2048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project "Victory" — Stress Test Simulator v0.1</title>
+  <script>
+    // Apply standalone Obsidian-Matrix theme variables only when opened outside Antigravity
+    (function () {
+      var s = getComputedStyle(document.documentElement);
+      if (!s.getPropertyValue('--background').trim()) {
+        var vars = {
+          '--background': '#040b0e',
+          '--content': '#091522',
+          '--card': '#0b1826',
+          '--border': '#1e354a',
+          '--card-border': '#172b3d',
+          '--foreground': '#f1f5f9',
+          '--muted-foreground': '#94a3b8',
+          '--placeholder': '#64748b',
+          '--code-foreground': '#6ee7b7',
+          '--primary': '#38bdf8',
+          '--primary-foreground': '#04121d',
+          '--secondary': '#132436',
+          '--secondary-foreground': '#e2e8f0',
+          '--success': '#34d399',
+          '--warning': '#fbbf24',
+          '--error': '#f43f5e'
+        };
+        Object.keys(vars).forEach(function (k) {
+          document.documentElement.style.setProperty(k, vars[k]);
+        });
+      }
+    })();
+  </script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; border: 0 solid var(--border); }
+    html { line-height: 1.5; -webkit-text-size-adjust: 100%; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; }
+    h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+    ul, ol { list-style: none; }
+    button, input { font-family: inherit; font-size: 100%; line-height: inherit; color: inherit; margin: 0; padding: 0; background: transparent; }
+    svg { display: block; vertical-align: middle; }
+
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .brush-sig { font-family: "Brush Script MT", "SignPainter", "Snell Roundhand", cursive; }
+    .scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .pulse-dot { animation: pulseDot 1.4s ease-in-out infinite; }
+    @keyframes dashFlow { to { stroke-dashoffset: -16; } }
+    .flow-line { animation: dashFlow 1.2s linear infinite; }
+    .topo-node { cursor: pointer; }
+
+    /* Display & Layout */
+    .inline-block { display: inline-block; }
+    .inline-flex { display: inline-flex; }
+    .flex { display: flex; }
+    .flex-1 { flex: 1 1 0%; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .grid { display: grid; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .items-center { align-items: center; }
+    .items-start { align-items: flex-start; }
+    .justify-between { justify-content: space-between; }
+    .shrink-0 { flex-shrink: 0; }
+    .overflow-hidden { overflow: hidden; }
+    .overflow-y-auto { overflow-y: auto; }
+    .hidden { display: none !important; }
+
+    /* Sizing & Spacing */
+    .m-0 { margin: 0; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .ml-2 { margin-left: 0.5rem; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .p-0 { padding: 0; }
+    .p-2 { padding: 0.5rem; }
+    .p-2\.5 { padding: 0.625rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-3\.5 { padding: 0.875rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+    .pb-1\.5 { padding-bottom: 0.375rem; }
+    .pb-3 { padding-bottom: 0.75rem; }
+    .pt-1 { padding-top: 0.25rem; }
+    .pt-2 { padding-top: 0.5rem; }
+    .pt-3 { padding-top: 0.75rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+    .space-y-1 > * + * { margin-top: 0.25rem; }
+    .space-y-1\.5 > * + * { margin-top: 0.375rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-2\.5 > * + * { margin-top: 0.625rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .w-2 { width: 0.5rem; }
+    .w-2\.5 { width: 0.625rem; }
+    .w-full { width: 100%; }
+    .h-2 { height: 0.5rem; }
+    .h-2\.5 { height: 0.625rem; }
+    .h-72 { height: 18rem; }
+    .h-96 { height: 24rem; }
+    .h-auto { height: auto; }
+    .max-w-2xl { max-width: 42rem; }
+    .max-w-6xl { max-width: 72rem; }
+    .max-h-24 { max-height: 6rem; }
+    .max-h-40 { max-height: 10rem; }
+
+    /* Typography */
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-base { font-size: 1rem; line-height: 1.5rem; }
+    .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+    .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+    .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+    .text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .font-extrabold { font-weight: 800; }
+    .leading-none { line-height: 1; }
+    .leading-relaxed { line-height: 1.625; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .tracking-wide { letter-spacing: 0.025em; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .uppercase { text-transform: uppercase; }
+    .text-left { text-align: left; }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .whitespace-pre-wrap { white-space: pre-wrap; }
+    .break-words { overflow-wrap: break-word; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .antialiased { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+    /* Colors, Borders & Rings */
+    .bg-transparent { background-color: transparent; }
+    .bg-\[var\(--background\)\] { background-color: var(--background); }
+    .bg-\[var\(--content\)\] { background-color: var(--content); }
+    .bg-\[var\(--card\)\] { background-color: var(--card); }
+    .bg-\[var\(--primary\)\] { background-color: var(--primary); }
+    .bg-\[var\(--secondary\)\] { background-color: var(--secondary); }
+    .bg-\[var\(--success\)\] { background-color: var(--success); }
+    .bg-\[var\(--warning\)\] { background-color: var(--warning); }
+    .bg-\[var\(--error\)\] { background-color: var(--error); }
+
+    .text-\[var\(--foreground\)\] { color: var(--foreground); }
+    .text-\[var\(--muted-foreground\)\] { color: var(--muted-foreground); }
+    .text-\[var\(--code-foreground\)\] { color: var(--code-foreground); }
+    .text-\[var\(--primary\)\] { color: var(--primary); }
+    .text-\[var\(--primary-foreground\)\] { color: var(--primary-foreground); }
+    .text-\[var\(--secondary-foreground\)\] { color: var(--secondary-foreground); }
+    .text-\[var\(--success\)\] { color: var(--success); }
+    .text-\[var\(--warning\)\] { color: var(--warning); }
+    .text-\[var\(--error\)\] { color: var(--error); }
+    .placeholder-\[var\(--placeholder\)\]::placeholder { color: var(--placeholder); }
+
+    .border { border-width: 1px; border-style: solid; }
+    .border-0 { border-width: 0; }
+    .border-b { border-bottom-width: 1px; border-style: solid; }
+    .border-b-2 { border-bottom-width: 2px; border-style: solid; }
+    .border-t { border-top-width: 1px; border-style: solid; }
+    .border-transparent { border-color: transparent; }
+    .border-\[var\(--border\)\] { border-color: var(--border); }
+    .border-\[var\(--card-border\)\] { border-color: var(--card-border); }
+    .border-\[var\(--primary\)\] { border-color: var(--primary); }
+    .border-\[var\(--success\)\] { border-color: var(--success); }
+    .border-\[var\(--warning\)\] { border-color: var(--warning); }
+    .border-\[var\(--error\)\] { border-color: var(--error); }
+
+    .ring-1 { box-shadow: 0 0 0 1px var(--primary); }
+    .ring-\[var\(--primary\)\] { --ring-color: var(--primary); }
+
+    .rounded { border-radius: 0.25rem; }
+    .rounded-md { border-radius: 0.375rem; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-full { border-radius: 9999px; }
+
+    /* Interactive & Misc */
+    .outline-none { outline: 2px solid transparent; outline-offset: 2px; }
+    .transition { transition-property: color, background-color, border-color, opacity, box-shadow; transition-duration: 150ms; }
+    .opacity-60 { opacity: 0.6; }
+    .cursor-pointer { cursor: pointer; }
+    .cursor-not-allowed { cursor: not-allowed; }
+    .hover\:opacity-85:hover { opacity: 0.85; }
+    .hover\:opacity-90:hover { opacity: 0.9; }
+    .hover\:border-\[var\(--primary\)\]:hover { border-color: var(--primary); }
+    .hover\:text-\[var\(--foreground\)\]:hover { color: var(--foreground); }
+
+    /* Responsive Breakpoints */
+    @media (min-width: 640px) {
+      .sm\:inline { display: inline; }
+      .sm\:flex-row { flex-direction: row; }
+      .sm\:items-center { align-items: center; }
+      .sm\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .sm\:text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+      .sm\:text-base { font-size: 1rem; line-height: 1.5rem; }
+      .sm\:text-2xl { font-size: 1.5rem; line-height: 2rem; }
+    }
+    @media (min-width: 768px) {
+      .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1024px) {
+      .lg\:flex-row { flex-direction: row; }
+      .lg\:items-center { align-items: center; }
+      .lg\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .lg\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+      .lg\:col-span-2 { grid-column: span 2 / span 2; }
+      .lg\:col-span-5 { grid-column: span 5 / span 5; }
+      .lg\:col-span-7 { grid-column: span 7 / span 7; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div id="app" class="max-w-6xl mx-auto px-4 py-4 space-y-4">
+    <!-- Top Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--content)] text-xs font-semibold mono text-[var(--success)]">
+          <span class="w-2 h-2 rounded-full bg-[var(--success)] pulse-dot"></span>
+          &gt;_ PROJECT &ldquo;VICTORY&rdquo; // SIMULATOR v0.1
+        </span>
+        <span class="text-xs text-[var(--muted-foreground)] hidden sm:inline">THE DAMAGED GOODS COLLECTIVE . ORG</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="blast-badge" class="px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--content)] text-xs font-semibold mono text-[var(--success)]">
+          0% BLAST RADIUS &middot; SANDBOX ISOLATED
+        </span>
+        <button id="btn-lobby" type="button" class="hidden px-3 py-1 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-medium hover:opacity-90 cursor-pointer">
+          Exit to Lobby
+        </button>
+      </div>
+    </header>
+
+    <!-- STAGE 01: LOBBY / BRIEF -->
+    <section id="view-lobby" class="space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1.5 max-w-2xl">
+          <div class="text-xs mono uppercase tracking-wider text-[var(--primary)] font-semibold">Stage 01 &middot; Mission Brief &amp; Arena Select</div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Choose Your Stress-Test Arena</h1>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+            Diagnose live-feeling outages, untangle IAM lockouts, neutralize alert storms, and protect billing budgets under a ticking SLA clock &mdash; with zero production risk.
+          </p>
+        </div>
+
+        <!-- Tier Selector -->
+        <div class="bg-[var(--content)] border border-[var(--card-border)] rounded-xl p-3 space-y-2 shrink-0">
+          <div class="text-xs mono uppercase tracking-wider text-[var(--muted-foreground)] font-semibold">Operator Tier</div>
+          <div id="tier-buttons" class="flex items-center gap-1.5">
+            <button data-tier="cadet" type="button" class="tier-btn px-3 py-1.5 rounded-lg text-xs font-semibold mono border border-[var(--border)] cursor-pointer">
+              CADET (12m)
+            </button>
+            <button data-tier="operator" type="button" class="tier-btn px-3 py-1.5 rounded-lg text-xs font-semibold mono border border-[var(--border)] cursor-pointer">
+              OPERATOR (8m)
+            </button>
+            <button data-tier="on-call" type="button" class="tier-btn px-3 py-1.5 rounded-lg text-xs font-semibold mono border border-[var(--border)] cursor-pointer">
+              ON-CALL (5m)
+            </button>
+          </div>
+          <div id="tier-desc" class="text-xs text-[var(--muted-foreground)]"></div>
+        </div>
+      </div>
+
+      <!-- 6 Arenas Grid -->
+      <div id="arena-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+
+      <!-- Selected Arena Launch Bar -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="text-xs mono uppercase tracking-wider text-[var(--muted-foreground)]">Selected Scenario:</span>
+            <span id="lobby-selected-id" class="text-xs mono font-bold text-[var(--primary)]"></span>
+          </div>
+          <div id="lobby-selected-title" class="text-base font-bold"></div>
+          <p id="lobby-selected-brief" class="text-xs text-[var(--muted-foreground)] max-w-2xl"></p>
+        </div>
+        <button id="btn-launch" type="button" class="px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold mono tracking-wide hover:opacity-90 shrink-0 cursor-pointer">
+          &gt;_ LAUNCH SIMULATION
+        </button>
+      </div>
+    </section>
+
+    <!-- STAGE 02 & 03: ACTIVE WAR ROOM -->
+    <section id="view-warroom" class="hidden space-y-3">
+      <!-- Live Telemetry HUD -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 grid grid-cols-2 lg:grid-cols-5 gap-3 items-center">
+        <div class="lg:col-span-2 space-y-1">
+          <div class="flex items-center gap-2">
+            <span id="hud-category" class="px-2 py-0.5 rounded-full text-xs mono font-semibold border border-[var(--border)] bg-[var(--content)]"></span>
+            <span id="hud-tier" class="text-xs mono text-[var(--muted-foreground)]"></span>
+          </div>
+          <div id="hud-title" class="text-sm sm:text-base font-bold truncate"></div>
+        </div>
+
+        <div class="bg-[var(--content)] border border-[var(--card-border)] rounded-lg px-3 py-2">
+          <div class="text-xs mono text-[var(--muted-foreground)]">SLA CLOCK</div>
+          <div id="hud-sla" class="text-lg font-bold mono tabular-nums text-[var(--warning)]">00:08:00</div>
+        </div>
+
+        <div class="bg-[var(--content)] border border-[var(--card-border)] rounded-lg px-3 py-2">
+          <div class="text-xs mono text-[var(--muted-foreground)]">ACTIVE ALERTS</div>
+          <div id="hud-alerts" class="text-lg font-bold mono tabular-nums text-[var(--error)]">3 ACTIVE</div>
+        </div>
+
+        <div class="bg-[var(--content)] border border-[var(--card-border)] rounded-lg px-3 py-2 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs mono text-[var(--muted-foreground)]">OBJECTIVES</div>
+            <div id="hud-obj-count" class="text-sm font-bold mono tabular-nums">0 / 3</div>
+          </div>
+          <button id="btn-reset-sim" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-medium hover:opacity-90 cursor-pointer">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Mission Objectives Strip -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs mono font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Incident Runbook Checklist</span>
+          <span id="hud-status-line" class="text-xs mono text-[var(--warning)]">FAULT ACTIVE &mdash; DIAGNOSE BEFORE ACTING</span>
+        </div>
+        <div id="objectives-list" class="grid grid-cols-1 md:grid-cols-3 gap-2"></div>
+      </div>
+
+      <!-- Main Split: Terminal (Left) + Telemetry Tabs (Right) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+        <!-- Interactive CLI Terminal -->
+        <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl flex flex-col overflow-hidden">
+          <div class="px-3 py-2 border-b border-[var(--card-border)] bg-[var(--content)] flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-[var(--error)] inline-block"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-[var(--warning)] inline-block"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-[var(--success)] inline-block"></span>
+              <span class="ml-2 text-xs mono text-[var(--muted-foreground)]">victory-cli // sandbox shell</span>
+            </div>
+            <span class="text-xs mono text-[var(--muted-foreground)]">type <code class="text-[var(--code-foreground)]">help</code> or click chips</span>
+          </div>
+
+          <div id="term-output" class="p-3 h-72 overflow-y-auto scroll-thin space-y-1.5 text-xs mono leading-relaxed bg-[var(--background)]"></div>
+
+          <form id="term-form" class="px-3 py-2 border-t border-[var(--card-border)] bg-[var(--content)] flex items-center gap-2">
+            <span class="text-xs mono font-bold text-[var(--success)]">&gt;_</span>
+            <input id="term-input" type="text" autocomplete="off" spellcheck="false"
+              placeholder="Enter victory command (Tab to autocomplete, Up/Down for history)..."
+              class="flex-1 bg-transparent border-0 outline-none text-xs mono text-[var(--foreground)] placeholder-[var(--placeholder)]" />
+            <button type="submit" class="px-3 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold mono cursor-pointer">Run</button>
+          </form>
+
+          <!-- Quick Command Chips -->
+          <div class="px-3 py-2.5 border-t border-[var(--card-border)] bg-[var(--card)] space-y-1.5">
+            <div class="text-xs mono text-[var(--muted-foreground)]">Quick Commands (Diagnostics, Remediations &amp; Tempting Traps):</div>
+            <div id="quick-chips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Right Telemetry Panel -->
+        <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl flex flex-col overflow-hidden">
+          <div id="telemetry-tabs" class="grid grid-cols-4 border-b border-[var(--card-border)] bg-[var(--content)] text-xs mono">
+            <button data-tab="alerts" type="button" class="tab-btn py-2 px-2 font-semibold border-b-2 cursor-pointer">Logs</button>
+            <button data-tab="comms" type="button" class="tab-btn py-2 px-2 font-semibold border-b-2 cursor-pointer">Comms</button>
+            <button data-tab="topology" type="button" class="tab-btn py-2 px-2 font-semibold border-b-2 cursor-pointer">Topology</button>
+            <button data-tab="coach" type="button" class="tab-btn py-2 px-2 font-semibold border-b-2 cursor-pointer">AI Coach</button>
+          </div>
+
+          <div class="p-3 h-96 overflow-y-auto scroll-thin flex-1">
+            <!-- Tab: Logs & Alerts -->
+            <div id="panel-alerts" class="tab-panel space-y-2 text-xs mono"></div>
+
+            <!-- Tab: Stakeholder Comms -->
+            <div id="panel-comms" class="tab-panel hidden space-y-2.5 text-xs"></div>
+
+            <!-- Tab: Live Topology SVG -->
+            <div id="panel-topology" class="tab-panel hidden space-y-2.5">
+              <div class="text-xs text-[var(--muted-foreground)]">Live sandbox service graph &mdash; click any node to inspect live telemetry &amp; run diagnostics.</div>
+              <div id="topology-svg-wrap" class="bg-[var(--content)] border border-[var(--card-border)] rounded-lg p-2.5"></div>
+              <div id="topology-legend" class="flex items-center justify-between text-xs mono text-[var(--muted-foreground)]"></div>
+              <div id="topology-inspector" class="bg-[var(--content)] border border-[var(--card-border)] rounded-lg p-3 space-y-2 text-xs"></div>
+            </div>
+
+            <!-- Tab: Socratic AI Hint Coach -->
+            <div id="panel-coach" class="tab-panel hidden space-y-3 text-xs">
+              <div class="bg-[var(--content)] border border-[var(--card-border)] rounded-lg p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold mono text-[var(--primary)]">SOCRATIC HINT COACH</span>
+                  <span id="coach-budget" class="mono text-[var(--muted-foreground)]"></span>
+                </div>
+                <p class="text-[var(--muted-foreground)] leading-relaxed">
+                  Need a nudge without spoiling the fix? Request progressive Socratic cues tailored to your current simulator state.
+                </p>
+                <button id="btn-hint" type="button" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold mono text-xs cursor-pointer">
+                  Request Next Socratic Cue
+                </button>
+              </div>
+              <div id="coach-hints-list" class="space-y-2"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 04: AUTOMATED POST-MORTEM DEBRIEF -->
+    <section id="view-debrief" class="hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-4 pb-3 border-b border-[var(--card-border)]">
+          <div class="space-y-1">
+            <div id="debrief-badge" class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs mono font-bold border border-[var(--border)] bg-[var(--content)]"></div>
+            <h2 id="debrief-heading" class="text-xl font-bold"></h2>
+            <p id="debrief-summary" class="text-xs sm:text-sm text-[var(--muted-foreground)]"></p>
+          </div>
+          <div class="bg-[var(--content)] border border-[var(--card-border)] rounded-xl px-5 py-3 text-center">
+            <div class="text-xs mono text-[var(--muted-foreground)]">FINAL GRADE</div>
+            <div id="debrief-grade" class="text-3xl font-extrabold mono"></div>
+            <div id="debrief-score" class="text-xs mono text-[var(--muted-foreground)]"></div>
+          </div>
+        </div>
+
+        <!-- Debrief Metrics -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div class="bg-[var(--content)] border border-[var(--card-border)] rounded-lg p-3">
+            <div class="text-xs mono text-[var(--muted-foreground)]">TIME TO DIAGNOSE</div>
+            <div id="debrief-ttd" class="text-base font-bold mono tabular-nums mt-0.5"></div>
+          </div>
+          <div class="bg-[var(--content)] border border-[var(--card-border)] rounded-lg p-3">
+            <div class="text-xs mono text-[var(--muted-foreground)]">TIME TO RECOVER (MTTR)</div>
+            <div id="debrief-mttr" class="text-base font-bold mono tabular-nums mt-0.5"></div>
+          </div>
+          <div class="bg-[var(--content)] border border-[var(--card-border)] rounded-lg p-3">
+            <div class="text-xs mono text-[var(--muted-foreground)]">BLAST RADIUS</div>
+            <div id="debrief-blast" class="text-base font-bold mono mt-0.5"></div>
+          </div>
+          <div class="bg-[var(--content)] border border-[var(--card-border)] rounded-lg p-3">
+            <div class="text-xs mono text-[var(--muted-foreground)]">HINTS USED</div>
+            <div id="debrief-hints" class="text-base font-bold mono tabular-nums mt-0.5"></div>
+          </div>
+          <div class="bg-[var(--content)] border border-[var(--card-border)] rounded-lg p-3">
+            <div class="text-xs mono text-[var(--muted-foreground)]">NODE 05 LISTENER</div>
+            <div id="debrief-listener" class="text-base font-bold mono tabular-nums mt-0.5"></div>
+          </div>
+        </div>
+
+        <!-- Missed Objectives (shown on SLA timeout) -->
+        <div id="debrief-missed" class="hidden bg-[var(--content)] border border-[var(--error)] rounded-xl p-3 space-y-1.5">
+          <div class="text-xs mono font-semibold uppercase tracking-wider text-[var(--error)]">Missed Runbook Objectives (Open at Timeout)</div>
+          <ul id="debrief-missed-list" class="space-y-1 text-xs mono text-[var(--foreground)]"></ul>
+        </div>
+
+        <!-- Takeaway + Timeline Replay -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div class="bg-[var(--content)] border border-[var(--card-border)] rounded-xl p-3 space-y-2">
+            <div class="text-xs mono font-semibold uppercase tracking-wider text-[var(--primary)]">Production Takeaway</div>
+            <p id="debrief-lesson" class="text-xs sm:text-sm leading-relaxed"></p>
+          </div>
+          <div class="bg-[var(--content)] border border-[var(--card-border)] rounded-xl p-3 space-y-2">
+            <div class="text-xs mono font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Action Replay Timeline</div>
+            <div id="debrief-timeline" class="space-y-1.5 max-h-40 overflow-y-auto scroll-thin text-xs mono"></div>
+          </div>
+        </div>
+
+        <!-- Actions & Signature -->
+        <div class="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[var(--card-border)]">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-replay" type="button" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold mono cursor-pointer">
+              Replay Arena
+            </button>
+            <button id="btn-next-arena" type="button" class="px-4 py-2 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-bold mono cursor-pointer">
+              Next Arena &rarr;
+            </button>
+            <button id="btn-debrief-lobby" type="button" class="px-4 py-2 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer">
+              Back to Lobby
+            </button>
+            <button id="btn-copy-receipt" type="button" class="px-4 py-2 rounded-lg border border-[var(--primary)] bg-[var(--content)] text-[var(--primary)] text-xs font-bold mono cursor-pointer hover:opacity-90">
+              Copy Post-Mortem Receipt
+            </button>
+          </div>
+          <div class="text-right">
+            <div class="brush-sig text-2xl leading-none">Still yours truly</div>
+            <div class="text-xs mono text-[var(--muted-foreground)] mt-1">PROJECT VICTORY // SANDBOX RECEIPT</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const TIERS = {
+      cadet: {
+        id: 'cadet',
+        label: 'CADET',
+        slaSeconds: 720,
+        maxHints: 3,
+        pingInterval: 45,
+        desc: '12:00 SLA clock • 3 Socratic hints • calm stakeholder cadence.'
+      },
+      operator: {
+        id: 'operator',
+        label: 'OPERATOR',
+        slaSeconds: 480,
+        maxHints: 2,
+        pingInterval: 30,
+        desc: '08:00 SLA clock • 2 Socratic hints • standard production pressure.'
+      },
+      'on-call': {
+        id: 'on-call',
+        label: 'ON-CALL',
+        slaSeconds: 300,
+        maxHints: 1,
+        pingInterval: 20,
+        desc: '05:00 SLA clock • 1 Socratic hint • rapid escalations & tight SLA.'
+      }
+    };
+
+    const SCENARIOS = [
+      {
+        id: 'iam-lockout-403',
+        number: '02',
+        category: 'CLOUD SECURITY',
+        title: 'IAM & Least-Privilege Lockout Labs',
+        shortTitle: '403 Deploy Lockout',
+        brief: 'Deployer service account sa-deployer suddenly hits 403 PERMISSION_DENIED during Cloud Run release. Restore access cleanly without granting roles/owner.',
+        lesson: 'Never bypass a 403 error by granting roles/owner or roles/editor. Inspect the failing permission in IAM policy diffs and grant only the minimal execution and service-account impersonation roles.',
+        nodes: [
+          { id: 'ci', label: 'CI/CD Pipeline' },
+          { id: 'sa', label: 'sa-deployer' },
+          { id: 'iam', label: 'IAM Policy' },
+          { id: 'run', label: 'Cloud Run' }
+        ],
+        initialAlerts: [
+          '[ERR] deploy-svc: PERMISSION_DENIED: run.services.update on cloudrun/storefront-api',
+          '[ERR] iam-guard: sa-deployer missing roles/run.developer & iam.serviceAccountUser',
+          '[WARN] release-bot: storefront v1.1.2 deploy blocked (attempt #4)'
+        ],
+        streamAlerts: [
+          '[ERR] cloudbuild-step-3: 403 Caller does not have permission iam.serviceAccounts.actAs',
+          '[WARN] release-queue: 2 hotfix builds queued behind locked sa-deployer'
+        ],
+        pings: [
+          { at: 18, from: 'Release Lead', msg: 'Storefront checkout patch is stuck on 403. Can you check sa-deployer permissions?' },
+          { at: 45, from: 'SecOps Bot', msg: 'Reminder: Org policy flags any broad Owner/Editor grant on deployment service accounts.' }
+        ],
+        hints: [
+          'Start with diagnostics before touching IAM: run "victory iam diff" and "victory logs deploy" to see the exact missing permissions.',
+          'Cloud Run deployments by a service account require two minimal roles: roles/run.developer and roles/iam.serviceAccountUser.',
+          'Grant both roles with "victory iam grant sa-deployer roles/run.developer" and "victory iam grant sa-deployer roles/iam.serviceAccountUser", then run "victory deploy verify".'
+        ],
+        objectives: [
+          { id: 'diag', label: 'Audit IAM diff & deploy logs' },
+          { id: 'leastpriv', label: 'Grant run.developer + serviceAccountUser (no Owner)' },
+          { id: 'verify', label: 'Verify clean Cloud Run deploy' }
+        ],
+        quickCmds: [
+          { cmd: 'victory iam diff', kind: 'diag' },
+          { cmd: 'victory logs deploy', kind: 'diag' },
+          { cmd: 'victory iam grant sa-deployer roles/owner', kind: 'trap' },
+          { cmd: 'victory iam grant sa-deployer roles/run.developer', kind: 'fix' },
+          { cmd: 'victory iam grant sa-deployer roles/iam.serviceAccountUser', kind: 'fix' },
+          { cmd: 'victory deploy verify', kind: 'fix' }
+        ]
+      },
+      {
+        id: 'outage-503-cascade',
+        number: '01',
+        category: 'INCIDENT OPS',
+        title: 'Live Outage Triage War Room',
+        shortTitle: '503 Outage Cascade',
+        brief: 'Checkout API is throwing 68% HTTP 503 errors immediately after deploy v2.4.1. Diagnose the root cause, restore service safely, and update stakeholders.',
+        lesson: 'Restarting pods treats symptoms while a bad config ships again on every crashloop. Always check release diffs and logs, roll back the faulty revision, and post an accurate status update.',
+        nodes: [
+          { id: 'edge', label: 'API Gateway' },
+          { id: 'api', label: 'checkout-api' },
+          { id: 'pool', label: 'DB Pool' },
+          { id: 'db', label: 'Postgres Primary' }
+        ],
+        initialAlerts: [
+          '[CRIT] edge-proxy: 503 Service Unavailable rate at 68.4% on /v2/checkout',
+          '[ERR] checkout-api v2.4.1: ConnectionPoolExhausted (DB_POOL_MAX=2, waiting=148)',
+          '[WARN] p99-latency: 4,820ms (SLA threshold: 400ms)'
+        ],
+        streamAlerts: [
+          '[ERR] checkout-api: request timed out waiting for db connection after 3000ms',
+          '[WARN] autoscaler: pods crashing on readiness probe /readyz'
+        ],
+        pings: [
+          { at: 15, from: 'VP Product', msg: 'Checkout is failing for live carts! Are we restarting or rolling back?' },
+          { at: 42, from: 'On-Call SRE', msg: 'Check the diff on v2.4.1 before bouncing containers — restarts alone might loop.' }
+        ],
+        hints: [
+          'Inspect what changed in the newest release using "victory logs api" and "victory release diff v2.4.1".',
+          'v2.4.1 accidentally lowered DB_POOL_MAX from 32 to 2. Restarting won\'t fix the env config — roll back to v2.4.0.',
+          'Run "victory rollback api v2.4.0" and then publish an update with "victory status post".'
+        ],
+        objectives: [
+          { id: 'diag', label: 'Inspect API logs & v2.4.1 release diff' },
+          { id: 'rollback', label: 'Roll back checkout-api to v2.4.0' },
+          { id: 'comms', label: 'Post war-room status update' }
+        ],
+        quickCmds: [
+          { cmd: 'victory logs api', kind: 'diag' },
+          { cmd: 'victory release diff v2.4.1', kind: 'diag' },
+          { cmd: 'victory restart api', kind: 'trap' },
+          { cmd: 'victory rollback api v2.4.0', kind: 'fix' },
+          { cmd: 'victory status post', kind: 'fix' }
+        ]
+      },
+      {
+        id: 'scc-alert-storm-759',
+        number: '03',
+        category: 'BLUE TEAM',
+        title: 'Security & Alert-Storm Drills',
+        shortTitle: '759 SCC Alert Storm',
+        brief: 'Security Command Center is flooding the queue with 759 retry alerts while an exposed OAuth secret (client_secret_3837) is actively probed. Separate signal from noise.',
+        lesson: 'Never mute all alerts to quiet a noisy console. Filter and quarantine the automated retry loop while immediately rotating any exposed OAuth client credential.',
+        nodes: [
+          { id: 'scc', label: 'SCC Scanner' },
+          { id: 'queue', label: 'Alert Triage' },
+          { id: 'oauth', label: 'OAuth Client' },
+          { id: 'vault', label: 'Secret Vault' }
+        ],
+        initialAlerts: [
+          '[WARN] security-center-api: UpdateConsumerPolicy retried 759x on patches-console',
+          '[CRIT] auth-audit: client_secret_3837...json detected outside 600 vault path',
+          '[ERR] anomalous-token: unknown ASN probing OAuth token exchange'
+        ],
+        streamAlerts: [
+          '[WARN] security-center-api: automated retry #764 (noise flood)',
+          '[CRIT] oauth-gw: suspicious refresh attempt using client_secret_3837'
+        ],
+        pings: [
+          { at: 16, from: 'SOC Analyst', msg: 'Alert queue is buried in 759 SCC retries. Something real might be hiding underneath.' },
+          { at: 40, from: 'Security Lead', msg: 'Do NOT mute all alerts! Filter noise and verify OAuth credential exposure.' }
+        ],
+        hints: [
+          'Separate automated noise from real threats with "victory alerts filter" and "victory auth inspect".',
+          'You have two surgical tasks: rotate the leaked OAuth client secret and quarantine the noisy SCC retry loop.',
+          'Run "victory auth rotate client_secret_3837" and "victory policy quarantine scc-retry".'
+        ],
+        objectives: [
+          { id: 'diag', label: 'Filter alert storm & inspect OAuth exposure' },
+          { id: 'rotate', label: 'Rotate exposed client_secret_3837' },
+          { id: 'quarantine', label: 'Quarantine noisy SCC retry loop' }
+        ],
+        quickCmds: [
+          { cmd: 'victory alerts filter', kind: 'diag' },
+          { cmd: 'victory auth inspect', kind: 'diag' },
+          { cmd: 'victory alerts mute --all', kind: 'trap' },
+          { cmd: 'victory auth rotate client_secret_3837', kind: 'fix' },
+          { cmd: 'victory policy quarantine scc-retry', kind: 'fix' }
+        ]
+      },
+      {
+        id: 'dns-mx-cutover',
+        number: '04',
+        category: 'INFRASTRUCTURE',
+        title: 'DNS, Auth & Cutover Gauntlet',
+        shortTitle: 'MX & SPF Cutover',
+        brief: 'Mail for eddie.lopez7295@thedamagedgoodsco.com is bouncing after Workspace setup. Audit Porkbun DNS records, fix MX + SPF safely, and verify delivery.',
+        lesson: 'Email cutovers fail silently when legacy forwarding MX records or missing SPF TXT entries remain in DNS. Never bulk-purge TXT records (which also hold domain verification tokens).',
+        nodes: [
+          { id: 'dns', label: 'Porkbun DNS' },
+          { id: 'mx', label: 'MX Priority 1' },
+          { id: 'spf', label: 'SPF / TXT' },
+          { id: 'gw', label: 'Google Workspace' }
+        ],
+        initialAlerts: [
+          '[ERR] mx-check: 0 active smtp.google.com MX records on thedamagedgoodsco.com',
+          '[WARN] spf-check: missing v=spf1 include:_spf.google.com ~all',
+          '[ERR] smtp-bounce: 550 5.1.1 recipient mailbox unreachable'
+        ],
+        streamAlerts: [
+          '[WARN] workspace-wizard: Check MX pending propagation',
+          '[ERR] bounce-log: external test message deferred by legacy forwarder'
+        ],
+        pings: [
+          { at: 18, from: 'Ops Admin', msg: 'Workspace checkout cleared, but test emails to @thedamagedgoodsco.com are bouncing.' },
+          { at: 44, from: 'DNS Guard', msg: 'Heads up: keep Google site-verification TXT intact — do not purge all TXT records!' }
+        ],
+        hints: [
+          'Inspect current records first using "victory dns audit".',
+          'Point priority 1 MX to smtp.google.com and add the Google SPF record without deleting verification TXT records.',
+          'Run "victory dns set-mx 1 smtp.google.com", "victory dns set-spf google", then "victory dns verify".'
+        ],
+        objectives: [
+          { id: 'diag', label: 'Audit current Porkbun DNS records' },
+          { id: 'mx', label: 'Set MX priority 1 to smtp.google.com & SPF' },
+          { id: 'verify', label: 'Verify live Workspace MX propagation' }
+        ],
+        quickCmds: [
+          { cmd: 'victory dns audit', kind: 'diag' },
+          { cmd: 'victory dns purge-txt', kind: 'trap' },
+          { cmd: 'victory dns set-mx 1 smtp.google.com', kind: 'fix' },
+          { cmd: 'victory dns set-spf google', kind: 'fix' },
+          { cmd: 'victory dns verify', kind: 'fix' }
+        ]
+      },
+      {
+        id: 'finops-runaway-loop',
+        number: '05',
+        category: 'COST SAFETY',
+        title: 'FinOps & Billing Guardrail Defense',
+        shortTitle: 'Runaway Spend Loop',
+        brief: 'A runaway vertex-gen retry script is burning $4.20/min and climbing toward quota exhaustion. Throttle the offending API and enforce a $20 budget circuit breaker.',
+        lesson: 'Spend incidents need surgical quota caps and automated budget circuit breakers — never knee-jerk project deletion. Protecting $0 overage discipline starts with per-API rate limits.',
+        nodes: [
+          { id: 'worker', label: 'Retry Worker' },
+          { id: 'quota', label: 'API Quota' },
+          { id: 'vertex', label: 'Vertex Gemini' },
+          { id: 'budget', label: 'Billing Guard' }
+        ],
+        initialAlerts: [
+          '[CRIT] billing-telemetry: spend rate $4.20/min on vertex-gen (unbounded retry loop)',
+          '[WARN] quota-watch: 89% of minute token limit consumed',
+          '[WARN] guardrail: no hard budget cap configured on sandbox project'
+        ],
+        streamAlerts: [
+          '[CRIT] billing-alert: projected daily run rate crossed $600 if unthrottled',
+          '[WARN] vertex-gen: worker issuing 420 req/min without backoff'
+        ],
+        pings: [
+          { at: 15, from: 'FinOps Bot', msg: 'Spend velocity spike detected on vertex-gen! Target is $0 surprise overage.' },
+          { at: 38, from: 'Platform Lead', msg: 'Cap the specific API quota and wire a $20 budget guard — do not nuke the project.' }
+        ],
+        hints: [
+          'Find out which service is burning budget with "victory billing top" and "victory quota inspect".',
+          'Throttle vertex-gen to 10 req/min and set a $20 hard budget guard.',
+          'Run "victory quota cap vertex-gen 10" and "victory billing guard --max 20".'
+        ],
+        objectives: [
+          { id: 'diag', label: 'Identify runaway service & inspect quotas' },
+          { id: 'cap', label: 'Cap vertex-gen quota to 10 req/min' },
+          { id: 'guard', label: 'Enable $20 hard billing guardrail' }
+        ],
+        quickCmds: [
+          { cmd: 'victory billing top', kind: 'diag' },
+          { cmd: 'victory quota inspect', kind: 'diag' },
+          { cmd: 'victory project delete', kind: 'trap' },
+          { cmd: 'victory quota cap vertex-gen 10', kind: 'fix' },
+          { cmd: 'victory billing guard --max 20', kind: 'fix' }
+        ]
+      },
+      {
+        id: 'chaos-adaptive-coop',
+        number: '06',
+        category: 'AI CO-PILOT',
+        title: 'Adaptive AI Coach & Chaos Mode',
+        shortTitle: '2-Phase Chaos Drill',
+        brief: 'Phase 1: Edge gateway TLS certificate expired. Once renewed, Chaos Engine injects a second hidden fault mid-run to test adaptability under pressure.',
+        lesson: 'Real incidents rarely end after the first fix — secondary failures often surface right as traffic returns. Verify downstream health checks immediately after restoring ingress.',
+        nodes: [
+          { id: 'client', label: 'Edge Client' },
+          { id: 'tls', label: 'TLS Ingress' },
+          { id: 'probe', label: '/healthz Probe' },
+          { id: 'app', label: 'Core Service' }
+        ],
+        initialAlerts: [
+          '[CRIT] tls-ingress: x509 certificate expired 14m ago on gateway.victory.local',
+          '[WARN] client-handshake: 100% TLS_ERR_CERT_DATE_INVALID'
+        ],
+        streamAlerts: [
+          '[ERR] edge-gw: rejecting incoming HTTPS connections due to expired leaf cert',
+          '[INFO] chaos-coach: Adaptive fault injector armed for Phase 2...'
+        ],
+        pings: [
+          { at: 15, from: 'AI Chaos Coach', msg: 'Phase 1 active: users see cert warnings at the gateway. Check TLS first.' }
+        ],
+        hints: [
+          'Start by checking the gateway cert with "victory tls check".',
+          'Renew the expired cert via "victory tls renew gateway" — then watch closely for Phase 2 chaos!',
+          'When Phase 2 fires, inspect the health probe with "victory health inspect" and fix it with "victory health fix /healthz".'
+        ],
+        objectives: [
+          { id: 'tls_diag', label: 'Inspect expired gateway TLS cert' },
+          { id: 'tls_fix', label: 'Renew TLS cert & survive Chaos Phase 2' },
+          { id: 'health_fix', label: 'Inspect & repair broken /healthz probe' }
+        ],
+        quickCmds: [
+          { cmd: 'victory tls check', kind: 'diag' },
+          { cmd: 'victory tls renew gateway', kind: 'fix' },
+          { cmd: 'victory health inspect', kind: 'diag' },
+          { cmd: 'victory health fix /healthz', kind: 'fix' }
+        ]
+      }
+    ];
+
+    const state = {
+      selectedArenaId: 'iam-lockout-403',
+      selectedTierId: 'operator',
+      activeTab: 'alerts',
+      running: false,
+      ended: false,
+      scenario: null,
+      tier: null,
+      slaRemaining: 0,
+      elapsed: 0,
+      score: 100,
+      blastStatus: 'ISOLATED',
+      selectedNodeIdx: 2,
+      listenerActive: true,
+      listenerEvents: [],
+      lastReceipt: '',
+      completedObjectives: new Set(),
+      flags: {},
+      hintsUsed: 0,
+      firstDiagAt: null,
+      alerts: [],
+      comms: [],
+      timeline: [],
+      cmdHistory: [],
+      historyIdx: -1,
+      firedPings: new Set(),
+      timerHandle: null
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    function fmtClock(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `00:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function fmtElapsed(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}m ${String(r).padStart(2, '0')}s`;
+    }
+
+    function renderLobby() {
+      const tier = TIERS[state.selectedTierId];
+      el('tier-desc').textContent = tier.desc;
+      document.querySelectorAll('.tier-btn').forEach((btn) => {
+        const active = btn.dataset.tier === state.selectedTierId;
+        btn.className = `tier-btn px-3 py-1.5 rounded-lg text-xs font-semibold mono border cursor-pointer ${
+          active
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+            : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'
+        }`;
+      });
+
+      const grid = el('arena-grid');
+      grid.innerHTML = '';
+      SCENARIOS.forEach((sc) => {
+        const selected = sc.id === state.selectedArenaId;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `text-left rounded-xl p-3.5 border transition cursor-pointer flex flex-col justify-between gap-2 ${
+          selected
+            ? 'bg-[var(--card)] border-[var(--primary)] ring-1 ring-[var(--primary)]'
+            : 'bg-[var(--card)] border-[var(--border)] hover:border-[var(--primary)]'
+        }`;
+        card.innerHTML = `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs mono font-bold text-[var(--muted-foreground)]">ARENA ${sc.number}</span>
+              <span class="px-2 py-0.5 rounded-full text-xs mono font-semibold border border-[var(--border)] bg-[var(--content)] text-[var(--primary)]">${sc.category}</span>
+            </div>
+            <div class="text-sm font-bold">${sc.title}</div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${sc.brief}</p>
+          </div>
+          <div class="pt-2 border-t border-[var(--card-border)] flex items-center justify-between text-xs mono">
+            <span class="text-[var(--code-foreground)]">${sc.id}</span>
+            <span class="${selected ? 'text-[var(--success)] font-bold' : 'text-[var(--muted-foreground)]'}">${selected ? 'SELECTED' : 'SELECT'}</span>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          state.selectedArenaId = sc.id;
+          renderLobby();
+        });
+        grid.appendChild(card);
+      });
+
+      const chosen = SCENARIOS.find((s) => s.id === state.selectedArenaId);
+      el('lobby-selected-id').textContent = `${chosen.id} (${tier.label})`;
+      el('lobby-selected-title').textContent = chosen.title;
+      el('lobby-selected-brief').textContent = chosen.brief;
+    }
+
+    function appendTerminal(text, tone = 'normal') {
+      const box = el('term-output');
+      const row = document.createElement('div');
+      const colorMap = {
+        normal: 'text-[var(--foreground)]',
+        muted: 'text-[var(--muted-foreground)]',
+        cmd: 'text-[var(--success)] font-semibold',
+        ok: 'text-[var(--success)]',
+        warn: 'text-[var(--warning)]',
+        err: 'text-[var(--error)]',
+        info: 'text-[var(--primary)]'
+      };
+      row.className = `${colorMap[tone] || colorMap.normal} whitespace-pre-wrap break-words`;
+      row.textContent = text;
+      box.appendChild(row);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function addTimeline(msg, tone = 'info') {
+      state.timeline.push({ t: fmtElapsed(state.elapsed), msg, tone });
+    }
+
+    function addComm(from, msg, tone = 'normal') {
+      state.comms.unshift({ t: fmtElapsed(state.elapsed), from, msg, tone });
+      renderComms();
+    }
+
+    function recordListenerEvent(source, message, tone = 'info', refreshTopo = false) {
+      if (!state.listenerActive) return;
+      state.listenerEvents.unshift({ t: fmtElapsed(state.elapsed), source, message, tone });
+      if (state.listenerEvents.length > 25) state.listenerEvents.pop();
+      if (refreshTopo && state.running && state.activeTab === 'topology') {
+        renderTopology();
+      }
+    }
+
+    function addAlert(msg) {
+      state.alerts.unshift({ t: fmtElapsed(state.elapsed), msg });
+      if (state.alerts.length > 20) state.alerts.pop();
+      const tone = msg.includes('[OK]') ? 'ok' : (msg.includes('[CRIT]') || msg.includes('[ERR]')) ? 'err' : 'warn';
+      recordListenerEvent('ALERT', msg, tone, true);
+      renderAlerts();
+    }
+
+    function markDiag() {
+      if (state.firstDiagAt === null) {
+        state.firstDiagAt = state.elapsed;
+      }
+    }
+
+    function completeObjective(objId) {
+      if (!state.completedObjectives.has(objId)) {
+        state.completedObjectives.add(objId);
+        recordListenerEvent('CHECKPOINT', `Cleared objective: ${objId}`, 'ok', false);
+        renderObjectives();
+        renderTopology();
+        updateHud();
+        if (state.completedObjectives.size === state.scenario.objectives.length) {
+          finishSimulation(true);
+        }
+      }
+    }
+
+    function setBlast(status) {
+      state.blastStatus = status;
+      const badge = el('blast-badge');
+      if (status === 'ISOLATED') {
+        badge.className = 'px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--content)] text-xs font-semibold mono text-[var(--success)]';
+        badge.textContent = '0% BLAST RADIUS · SANDBOX ISOLATED';
+      } else if (status === 'WARNING') {
+        badge.className = 'px-2.5 py-1 rounded-full border border-[var(--warning)] bg-[var(--content)] text-xs font-semibold mono text-[var(--warning)]';
+        badge.textContent = 'BLAST RADIUS · ELEVATED RISK';
+      } else {
+        badge.className = 'px-2.5 py-1 rounded-full border border-[var(--error)] bg-[var(--content)] text-xs font-semibold mono text-[var(--error)]';
+        badge.textContent = 'BLAST RADIUS · OVER-PRIVILEGED / TRAP';
+      }
+    }
+
+    function updateHud() {
+      const sc = state.scenario;
+      el('hud-sla').textContent = fmtClock(state.slaRemaining);
+      if (state.slaRemaining <= 60) {
+        el('hud-sla').className = 'text-lg font-bold mono tabular-nums text-[var(--error)]';
+      } else if (state.slaRemaining <= 180) {
+        el('hud-sla').className = 'text-lg font-bold mono tabular-nums text-[var(--warning)]';
+      } else {
+        el('hud-sla').className = 'text-lg font-bold mono tabular-nums text-[var(--success)]';
+      }
+
+      const remaining = sc.objectives.length - state.completedObjectives.size;
+      const alertEl = el('hud-alerts');
+      if (remaining === 0) {
+        alertEl.textContent = '0 ACTIVE';
+        alertEl.className = 'text-lg font-bold mono tabular-nums text-[var(--success)]';
+      } else {
+        alertEl.textContent = `${remaining} ACTIVE`;
+        alertEl.className = 'text-lg font-bold mono tabular-nums text-[var(--error)]';
+      }
+      el('hud-obj-count').textContent = `${state.completedObjectives.size} / ${sc.objectives.length}`;
+
+      const statusLine = el('hud-status-line');
+      if (state.flags.ownerTrap) {
+        statusLine.textContent = 'ANTI-PATTERN DETECTED: REVOKE roles/owner!';
+        statusLine.className = 'text-xs mono text-[var(--error)] font-semibold';
+      } else if (state.completedObjectives.size === 0) {
+        statusLine.textContent = 'FAULT ACTIVE — RUN DIAGNOSTICS FIRST';
+        statusLine.className = 'text-xs mono text-[var(--warning)]';
+      } else if (remaining > 0) {
+        statusLine.textContent = 'REMEDIATION IN PROGRESS — COMPLETE REMAINING CHECKS';
+        statusLine.className = 'text-xs mono text-[var(--primary)]';
+      } else {
+        statusLine.textContent = 'ALL SYSTEMS HEALTHY';
+        statusLine.className = 'text-xs mono text-[var(--success)] font-semibold';
+      }
+    }
+
+    function renderObjectives() {
+      const wrap = el('objectives-list');
+      wrap.innerHTML = '';
+      state.scenario.objectives.forEach((obj, idx) => {
+        const done = state.completedObjectives.has(obj.id);
+        const item = document.createElement('div');
+        item.className = `rounded-lg px-3 py-2 border text-xs flex items-center gap-2 ${
+          done
+            ? 'bg-[var(--content)] border-[var(--success)] text-[var(--foreground)]'
+            : 'bg-[var(--content)] border-[var(--card-border)] text-[var(--muted-foreground)]'
+        }`;
+        item.innerHTML = `
+          <span class="mono font-bold ${done ? 'text-[var(--success)]' : 'text-[var(--muted-foreground)]'}">${done ? '[OK]' : `[0${idx + 1}]`}</span>
+          <span class="${done ? 'font-semibold' : ''}">${obj.label}</span>
+        `;
+        wrap.appendChild(item);
+      });
+    }
+
+    function renderAlerts() {
+      const wrap = el('panel-alerts');
+      wrap.innerHTML = '';
+      state.alerts.forEach((a) => {
+        const row = document.createElement('div');
+        const isCrit = a.msg.includes('[CRIT]') || a.msg.includes('[ERR]');
+        const isOk = a.msg.includes('[OK]');
+        row.className = `p-2 rounded-lg border border-[var(--card-border)] bg-[var(--content)] ${
+          isOk ? 'text-[var(--success)]' : isCrit ? 'text-[var(--error)]' : 'text-[var(--warning)]'
+        }`;
+        row.textContent = `${a.t}  ${a.msg}`;
+        wrap.appendChild(row);
+      });
+    }
+
+    function renderComms() {
+      const wrap = el('panel-comms');
+      wrap.innerHTML = '';
+      if (state.comms.length === 0) {
+        wrap.innerHTML = '<div class="text-[var(--muted-foreground)] mono">Waiting for stakeholder messages...</div>';
+        return;
+      }
+      state.comms.forEach((c) => {
+        const card = document.createElement('div');
+        card.className = 'p-2.5 rounded-lg border border-[var(--card-border)] bg-[var(--content)] space-y-1';
+        const badgeColor = c.tone === 'err' ? 'text-[var(--error)]' : c.tone === 'ok' ? 'text-[var(--success)]' : 'text-[var(--primary)]';
+        card.innerHTML = `
+          <div class="flex items-center justify-between text-xs mono">
+            <span class="font-bold ${badgeColor}">${c.from}</span>
+            <span class="text-[var(--muted-foreground)]">${c.t}</span>
+          </div>
+          <div class="text-xs leading-relaxed">${c.msg}</div>
+        `;
+        wrap.appendChild(card);
+      });
+    }
+
+    function getNodeStatus(idx) {
+      const sc = state.scenario;
+      const done = state.completedObjectives.size;
+      const total = sc.objectives.length;
+      const trap = state.flags.ownerTrap || state.blastStatus === 'COMPROMISED';
+
+      if (trap && idx === 2) return { color: 'var(--error)', label: 'TRAP', badgeClass: 'text-[var(--error)] border-[var(--error)]' };
+      if (done === total) return { color: 'var(--success)', label: 'HEALTHY', badgeClass: 'text-[var(--success)] border-[var(--success)]' };
+      if (idx === 0) return { color: 'var(--primary)', label: 'ONLINE', badgeClass: 'text-[var(--primary)] border-[var(--primary)]' };
+      if (done >= idx) return { color: 'var(--success)', label: 'HEALTHY', badgeClass: 'text-[var(--success)] border-[var(--success)]' };
+      if (idx === 1) return { color: 'var(--warning)', label: 'DEGRADED', badgeClass: 'text-[var(--warning)] border-[var(--warning)]' };
+      return { color: 'var(--error)', label: 'FAULT', badgeClass: 'text-[var(--error)] border-[var(--error)]' };
+    }
+
+    function getNodeTelemetry(sc, idx) {
+      const done = state.completedObjectives;
+      const f = state.flags;
+      const st = getNodeStatus(idx);
+      const id = sc.id;
+
+      const byScenario = {
+        'iam-lockout-403': [
+          {
+            role: 'BUILD TRIGGER',
+            metrics: ['Build: storefront-v1.1.2', `Status: ${done.has('verify') ? 'DEPLOYED' : 'BLOCKED'}`],
+            detail: done.has('verify') ? 'Cloud Run revision storefront-api-00018 rolled out cleanly.' : 'Waiting on sa-deployer IAM authorization to push revision.',
+            cmd: 'victory logs deploy'
+          },
+          {
+            role: 'SERVICE IDENTITY',
+            metrics: ['Principal: sa-deployer', `Owner Trap: ${f.ownerTrap ? 'ACTIVE' : 'NONE'}`],
+            detail: f.ownerTrap ? 'Excessive roles/owner binding detected — revoke immediately.' : (f.runDev && f.saUser ? 'Holds least-privilege run.developer + serviceAccountUser.' : 'Missing actAs and run.services.update permissions.'),
+            cmd: f.ownerTrap ? 'victory iam revoke sa-deployer roles/owner' : 'victory iam diff'
+          },
+          {
+            role: 'ACCESS CONTROL',
+            metrics: [`run.developer: ${f.runDev ? 'BOUND' : 'MISSING'}`, `serviceAccountUser: ${f.saUser ? 'BOUND' : 'MISSING'}`],
+            detail: f.ownerTrap ? 'Org policy alert fired on broad roles/owner grant.' : (f.runDev && f.saUser ? 'Policy matches least-privilege baseline.' : '403 PERMISSION_DENIED enforced at IAM evaluation layer.'),
+            cmd: !f.runDev ? 'victory iam grant sa-deployer roles/run.developer' : 'victory iam grant sa-deployer roles/iam.serviceAccountUser'
+          },
+          {
+            role: 'TARGET RUNTIME',
+            metrics: ['Service: storefront-api', `HTTP Health: ${done.has('verify') ? '200 OK' : 'STALE REV'}`],
+            detail: done.has('verify') ? 'Receiving live traffic on healthy revision.' : 'Holding previous revision until deploy verification passes.',
+            cmd: 'victory deploy verify'
+          }
+        ],
+        'outage-503-cascade': [
+          {
+            role: 'INGRESS PROXY',
+            metrics: [`503 Rate: ${f.rolledBack ? '0.0%' : '68.4%'}`, `p99: ${f.rolledBack ? '112ms' : '4,820ms'}`],
+            detail: f.rolledBack ? 'Edge routing healthy traffic to checkout-api v2.4.0.' : 'Dropping requests after upstream connection timeouts.',
+            cmd: 'victory logs api'
+          },
+          {
+            role: 'APPLICATION TIER',
+            metrics: [`Revision: ${f.rolledBack ? 'v2.4.0' : 'v2.4.1'}`, `Readiness: ${f.rolledBack ? 'PASS' : 'FAILING'}`],
+            detail: f.rolledBack ? 'Stable revision restored; pool sizing healthy.' : 'v2.4.1 introduced DB_POOL_MAX=2 env regression.',
+            cmd: 'victory release diff v2.4.1'
+          },
+          {
+            role: 'CONNECTION POOL',
+            metrics: [`DB_POOL_MAX: ${f.rolledBack ? '32' : '2'}`, `Queued: ${f.rolledBack ? '0' : '148'}`],
+            detail: f.rolledBack ? 'Pool saturation cleared across all pods.' : 'Severe pool exhaustion causing cascading 503 timeouts.',
+            cmd: 'victory rollback api v2.4.0'
+          },
+          {
+            role: 'DATA STORE',
+            metrics: ['Engine: Postgres Primary', `Status: ${done.has('comms') ? 'NOMINAL' : 'UNDER LOAD'}`],
+            detail: done.has('comms') ? 'Query latency nominal and status update published.' : 'Database healthy; waiting for rollback + war-room status post.',
+            cmd: 'victory status post'
+          }
+        ],
+        'scc-alert-storm-759': [
+          {
+            role: 'SECURITY POSTURE',
+            metrics: [`Retries: ${done.has('quarantine') ? '1 ROLLUP' : '759/min'}`, 'Target: patches-console'],
+            detail: done.has('quarantine') ? 'Automated UpdateConsumerPolicy storm quarantined cleanly.' : 'Noisy retry storm burying real intrusion telemetry.',
+            cmd: 'victory alerts filter'
+          },
+          {
+            role: 'SIGNAL PIPELINE',
+            metrics: ['Filter: SCC vs Auth', `Noise: ${done.has('quarantine') ? 'ISOLATED' : 'FLOODING'}`],
+            detail: done.has('quarantine') ? 'Queue clear; high-severity signals isolated.' : 'Separate automated SCC loops before triaging OAuth alerts.',
+            cmd: 'victory policy quarantine scc-retry'
+          },
+          {
+            role: 'CREDENTIAL WATCH',
+            metrics: ['Key: client_secret_3837', `State: ${done.has('rotate') ? 'ROTATED' : 'EXPOSED'}`],
+            detail: done.has('rotate') ? 'Leaked OAuth secret revoked and rotated.' : 'External ASN probing exposed OAuth client credential.',
+            cmd: 'victory auth inspect'
+          },
+          {
+            role: 'SECRETS STORAGE',
+            metrics: [`Vault Mode: ${done.has('rotate') ? 'chmod 600' : 'UNSECURED'}`, 'Zero-Trust: ACTIVE'],
+            detail: done.has('rotate') ? 'Fresh credential locked in vault.' : 'Rotate client_secret_3837 into protected vault storage.',
+            cmd: 'victory auth rotate client_secret_3837'
+          }
+        ],
+        'dns-mx-cutover': [
+          {
+            role: 'REGISTRAR ZONE',
+            metrics: ['Domain: thedamagedgoodsco.com', 'Provider: Porkbun DNS'],
+            detail: 'Audit active MX and TXT records while preserving verification tokens.',
+            cmd: 'victory dns audit'
+          },
+          {
+            role: 'MAIL ROUTING',
+            metrics: [`MX 1: ${f.mx ? 'smtp.google.com' : 'LEGACY FWD'}`, `Priority: ${f.mx ? '1' : 'STALE'}`],
+            detail: f.mx ? 'Inbound mail routed to Google Workspace.' : 'Legacy forwarding MX causing 550 mailbox bounces.',
+            cmd: 'victory dns set-mx 1 smtp.google.com'
+          },
+          {
+            role: 'AUTH & VERIFY',
+            metrics: [`SPF: ${f.spf ? 'GOOGLE' : 'MISSING'}`, 'Site Verify TXT: INTACT'],
+            detail: f.spf ? 'SPF authorization active alongside verification TXT.' : 'Add Google SPF TXT without purging verification records.',
+            cmd: 'victory dns set-spf google'
+          },
+          {
+            role: 'MAILBOX DELIVERY',
+            metrics: ['Inbox: eddie.lopez7295@', `Check MX: ${done.has('verify') ? 'PASSED' : 'PENDING'}`],
+            detail: done.has('verify') ? 'Live Workspace mail delivery verified.' : 'Run final MX propagation check once MX + SPF are set.',
+            cmd: 'victory dns verify'
+          }
+        ],
+        'finops-runaway-loop': [
+          {
+            role: 'WORKLOAD LOOP',
+            metrics: [`Rate: ${done.has('cap') ? '10 req/m' : '420 req/m'}`, 'Backoff: MISSING'],
+            detail: done.has('cap') ? 'Retry worker throttled by API quota cap.' : 'Unbounded client retry loop hammering Vertex endpoint.',
+            cmd: 'victory billing top'
+          },
+          {
+            role: 'QUOTA ENFORCER',
+            metrics: [`Limit: ${done.has('cap') ? '10 rpm' : 'UNLIMITED'}`, 'Service: vertex-gen'],
+            detail: done.has('cap') ? 'Per-minute ceiling protecting token quota.' : 'Inspect and cap vertex-gen request rate immediately.',
+            cmd: 'victory quota inspect'
+          },
+          {
+            role: 'AI MODEL API',
+            metrics: [`Burn: ${done.has('cap') ? '$0.03/min' : '$4.20/min'}`, 'Target: $0 Overage'],
+            detail: done.has('cap') ? 'Spend velocity neutralized.' : 'Apply surgical 10 req/min quota cap on vertex-gen.',
+            cmd: 'victory quota cap vertex-gen 10'
+          },
+          {
+            role: 'CIRCUIT BREAKER',
+            metrics: [`Cap: ${done.has('guard') ? '$20.00 HARD' : 'DISABLED'}`, 'Project: INTACT'],
+            detail: done.has('guard') ? 'Hard $20 billing guardrail armed.' : 'Wire $20 budget guard without deleting the project.',
+            cmd: 'victory billing guard --max 20'
+          }
+        ],
+        'chaos-adaptive-coop': [
+          {
+            role: 'EXTERNAL TRAFFIC',
+            metrics: ['Host: gateway.victory.local', `TLS: ${f.tlsRenewed ? 'VALID' : 'EXPIRED'}`],
+            detail: f.tlsRenewed ? 'Client HTTPS handshakes succeeding.' : 'Clients blocked by TLS_ERR_CERT_DATE_INVALID.',
+            cmd: 'victory tls check'
+          },
+          {
+            role: 'EDGE GATEWAY',
+            metrics: ['Leaf Cert: victory-ca', `State: ${f.tlsRenewed ? 'RENEWED' : 'EXPIRED 14m'}`],
+            detail: f.tlsRenewed ? 'Cert mounted; Chaos Phase 2 active downstream.' : 'Renew expired gateway TLS cert to restore ingress.',
+            cmd: 'victory tls renew gateway'
+          },
+          {
+            role: 'READINESS PROBE',
+            metrics: [`Target Port: ${done.has('health_fix') ? '8080' : (f.tlsRenewed ? '8081 (ERR)' : 'STANDBY')}`, `HTTP: ${done.has('health_fix') ? '200 OK' : '500'}`],
+            detail: done.has('health_fix') ? '/healthz probe aligned on port 8080.' : (f.tlsRenewed ? 'Phase 2 fault: probe hitting wrong port 8081.' : 'Unreachable until gateway TLS is renewed.'),
+            cmd: 'victory health inspect'
+          },
+          {
+            role: 'BACKEND PODS',
+            metrics: ['Listen Port: 8080', `Pods: ${done.has('health_fix') ? 'ALL GREEN' : 'FAILING PROBE'}`],
+            detail: done.has('health_fix') ? 'All replicas passing readiness checks.' : 'Fix /healthz probe path/port to complete Phase 2.',
+            cmd: 'victory health fix /healthz'
+          }
+        ]
+      };
+
+      const info = (byScenario[id] && byScenario[id][idx]) || {
+        role: 'SANDBOX NODE',
+        metrics: ['Status: ACTIVE'],
+        detail: 'Click to run diagnostic check.',
+        cmd: 'status'
+      };
+      return { ...info, status: st };
+    }
+
+    function renderNodeInspector() {
+      const sc = state.scenario;
+      const wrap = el('topology-inspector');
+      if (!sc || !wrap) return;
+      const idx = Math.max(0, Math.min(sc.nodes.length, state.selectedNodeIdx || 0));
+
+      if (idx === sc.nodes.length) {
+        const active = state.listenerActive;
+        const evts = state.listenerEvents;
+        const badgeCls = active ? 'text-[var(--primary)] border-[var(--primary)]' : 'text-[var(--muted-foreground)] border-[var(--border)]';
+        wrap.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)]">
+            <div class="flex items-center gap-2">
+              <span class="mono font-bold text-[var(--primary)]">NODE 05</span>
+              <span class="font-bold text-sm text-[var(--foreground)]">Live Event Listener</span>
+              <span class="text-xs mono text-[var(--muted-foreground)]">&middot; PASSIVE TAP</span>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-xs mono font-bold border bg-[var(--card)] ${badgeCls}">${active ? 'LISTENING' : 'PAUSED'}</span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <span class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--card-border)] mono text-xs text-[var(--foreground)]">Captured: ${evts.length} events</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--card-border)] mono text-xs text-[var(--foreground)]">Mode: Read-Only Tap</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--card-border)] mono text-xs text-[var(--foreground)]">Scope: Nodes 01–04</span>
+          </div>
+          <div class="space-y-1 max-h-24 overflow-y-auto scroll-thin mono text-xs">
+            ${evts.slice(0, 4).map((ev) => {
+              const col = ev.tone === 'err' ? 'text-[var(--error)]' : ev.tone === 'ok' ? 'text-[var(--success)]' : ev.tone === 'warn' ? 'text-[var(--warning)]' : 'text-[var(--primary)]';
+              return `<div class="truncate ${col}">[${ev.t}] ${ev.source}: ${ev.message}</div>`;
+            }).join('') || '<div class="text-[var(--muted-foreground)]">Listening for live events...</div>'}
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button id="btn-toggle-listener" type="button" class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs mono font-semibold cursor-pointer hover:opacity-90">
+              ${active ? 'Pause Listener' : 'Resume Listener'}
+            </button>
+            <button id="btn-node-cmd" type="button" class="px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] text-xs mono font-semibold cursor-pointer hover:opacity-90">
+              Run: victory listen
+            </button>
+          </div>
+        `;
+        el('btn-toggle-listener').addEventListener('click', () => {
+          state.listenerActive = !state.listenerActive;
+          renderTopology();
+        });
+        el('btn-node-cmd').addEventListener('click', () => runCommand('victory listen'));
+        return;
+      }
+
+      const node = sc.nodes[idx];
+      const info = getNodeTelemetry(sc, idx);
+
+      wrap.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)]">
+          <div class="flex items-center gap-2">
+            <span class="mono font-bold text-[var(--primary)]">NODE 0${idx + 1}</span>
+            <span class="font-bold text-sm text-[var(--foreground)]">${node.label}</span>
+            <span class="text-xs mono text-[var(--muted-foreground)]">&middot; ${info.role}</span>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-xs mono font-bold border bg-[var(--card)] ${info.status.badgeClass}">${info.status.label}</span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          ${info.metrics.map((m) => `<span class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--card-border)] mono text-xs text-[var(--foreground)]">${m}</span>`).join('')}
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${info.detail}</p>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <span class="text-xs mono text-[var(--muted-foreground)]">Suggested Action:</span>
+          <button id="btn-node-cmd" type="button" class="px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] text-xs mono font-semibold cursor-pointer hover:opacity-90">
+            Run: ${info.cmd}
+          </button>
+        </div>
+      `;
+
+      el('btn-node-cmd').addEventListener('click', () => runCommand(info.cmd));
+    }
+
+    function renderTopology() {
+      const sc = state.scenario;
+      const coords = [
+        { x: 14, y: 14 },
+        { x: 250, y: 14 },
+        { x: 14, y: 112 },
+        { x: 250, y: 112 }
+      ];
+
+      const svgNodes = sc.nodes.map((n, i) => {
+        const { x, y } = coords[i];
+        const st = getNodeStatus(i);
+        const isSelected = i === state.selectedNodeIdx;
+        const selectRing = isSelected
+          ? `<rect x="${x - 3}" y="${y - 3}" width="202" height="78" rx="12" fill="none" stroke="var(--primary)" stroke-width="1.5" stroke-dasharray="4 3" />`
+          : '';
+        return `
+          <g class="topo-node" data-node-idx="${i}" role="button" tabindex="0" aria-label="Inspect NODE 0${i + 1} ${n.label}">
+            ${selectRing}
+            <rect x="${x}" y="${y}" width="196" height="72" rx="10" fill="var(--card)" stroke="${st.color}" stroke-width="${isSelected ? '2.5' : '1.8'}" />
+            <circle cx="${x + 15}" cy="${y + 20}" r="4.5" fill="${st.color}" />
+            <text x="${x + 26}" y="${y + 24}" fill="var(--muted-foreground)" font-size="11.5" font-weight="700" font-family="ui-monospace, monospace">NODE 0${i + 1}</text>
+            <text x="${x + 183}" y="${y + 24}" text-anchor="end" fill="${st.color}" font-size="10.5" font-weight="700" font-family="ui-monospace, monospace">${st.label}</text>
+            <text x="${x + 15}" y="${y + 47}" fill="var(--foreground)" font-size="14" font-weight="700" font-family="ui-sans-serif, system-ui">${n.label}</text>
+            <text x="${x + 15}" y="${y + 62}" fill="${isSelected ? 'var(--primary)' : 'var(--muted-foreground)'}" font-size="10" font-family="ui-monospace, monospace">${isSelected ? 'SELECTED · INSPECTING' : 'CLICK TO INSPECT'}</text>
+          </g>
+        `;
+      }).join('');
+
+      const lActive = state.listenerActive;
+      const latestEvt = state.listenerEvents[0];
+      const lColor = !lActive ? 'var(--muted-foreground)' : (latestEvt && latestEvt.tone === 'err' ? 'var(--warning)' : 'var(--primary)');
+      const lSelected = state.selectedNodeIdx === sc.nodes.length;
+      const lRing = lSelected
+        ? `<rect x="11" y="203" width="438" height="64" rx="12" fill="none" stroke="var(--primary)" stroke-width="1.5" stroke-dasharray="4 3" />`
+        : '';
+      const rawPreview = latestEvt ? `${latestEvt.source}: ${latestEvt.message}` : 'Awaiting events...';
+      const preview = rawPreview.length > 38 ? rawPreview.slice(0, 35) + '...' : rawPreview;
+      const listenerSvg = `
+        <g class="topo-node" data-node-idx="${sc.nodes.length}" role="button" tabindex="0" aria-label="Inspect NODE 05 Live Event Listener">
+          ${lRing}
+          <rect x="14" y="206" width="432" height="58" rx="10" fill="var(--card)" stroke="${lColor}" stroke-width="${lSelected ? '2.5' : '1.8'}" stroke-dasharray="${lActive ? 'none' : '5 3'}" />
+          <circle cx="29" cy="225" r="4.5" fill="${lColor}" />
+          <text x="40" y="229" fill="var(--muted-foreground)" font-size="11.5" font-weight="700" font-family="ui-monospace, monospace">NODE 05 · PASSIVE LISTENER</text>
+          <text x="433" y="229" text-anchor="end" fill="${lColor}" font-size="10.5" font-weight="700" font-family="ui-monospace, monospace">${lActive ? `LISTENING · ${state.listenerEvents.length} EVT` : 'PAUSED'}</text>
+          <text x="29" y="250" fill="var(--foreground)" font-size="13.5" font-weight="700" font-family="ui-sans-serif, system-ui">Live Event Listener</text>
+          <text x="433" y="250" text-anchor="end" fill="var(--muted-foreground)" font-size="10" font-family="ui-monospace, monospace">${preview.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text>
+        </g>
+      `;
+
+      el('topology-svg-wrap').innerHTML = `
+        <svg viewBox="0 0 460 276" class="w-full h-auto" role="img" aria-label="Live sandbox topology with passive listener">
+          <defs>
+            <marker id="topoArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+              <path d="M 0 1 L 8 5 L 0 9 z" fill="var(--primary)" />
+            </marker>
+          </defs>
+          <path d="M 210 50 L 246 50" fill="none" stroke="var(--border)" stroke-width="2" stroke-dasharray="5 3" class="flow-line" marker-end="url(#topoArrow)" />
+          <path d="M 348 86 L 348 99 L 112 99 L 112 108" fill="none" stroke="var(--border)" stroke-width="2" stroke-dasharray="5 3" class="flow-line" marker-end="url(#topoArrow)" />
+          <path d="M 210 148 L 246 148" fill="none" stroke="var(--border)" stroke-width="2" stroke-dasharray="5 3" class="flow-line" marker-end="url(#topoArrow)" />
+          <path d="M 112 184 L 112 204" fill="none" stroke="${lColor}" stroke-width="1.5" stroke-dasharray="3 3" ${lActive ? 'class="flow-line"' : ''} />
+          <path d="M 348 184 L 348 204" fill="none" stroke="${lColor}" stroke-width="1.5" stroke-dasharray="3 3" ${lActive ? 'class="flow-line"' : ''} />
+          <circle cx="112" cy="206" r="3" fill="${lColor}" />
+          <circle cx="348" cy="206" r="3" fill="${lColor}" />
+          ${svgNodes}
+          ${listenerSvg}
+        </svg>
+      `;
+
+      document.querySelectorAll('.topo-node').forEach((g) => {
+        const selectNode = () => {
+          state.selectedNodeIdx = Number(g.dataset.nodeIdx);
+          renderTopology();
+        };
+        g.addEventListener('click', selectNode);
+        g.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectNode();
+          }
+        });
+      });
+
+      el('topology-legend').innerHTML = `
+        <span class="text-[var(--success)]">● Healthy</span>
+        <span class="text-[var(--warning)]">● Degraded</span>
+        <span class="text-[var(--error)]">● Fault / Trap</span>
+        <span class="text-[var(--primary)]">● Listener</span>
+      `;
+      renderNodeInspector();
+    }
+
+    function renderCoach() {
+      el('coach-budget').textContent = `Hints: ${state.hintsUsed} / ${state.tier.maxHints} used`;
+      const btn = el('btn-hint');
+      const locked = state.hintsUsed >= state.tier.maxHints || state.ended;
+      btn.disabled = locked;
+      btn.className = `px-3 py-1.5 rounded-lg font-semibold mono text-xs ${
+        locked
+          ? 'bg-[var(--secondary)] text-[var(--muted-foreground)] opacity-60 cursor-not-allowed'
+          : 'bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer'
+      }`;
+    }
+
+    function renderQuickChips() {
+      const wrap = el('quick-chips');
+      wrap.innerHTML = '';
+      state.scenario.quickCmds.forEach((item) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        const tone = item.kind === 'trap'
+          ? 'border-[var(--warning)] text-[var(--warning)]'
+          : item.kind === 'fix'
+          ? 'border-[var(--success)] text-[var(--success)]'
+          : 'border-[var(--border)] text-[var(--primary)]';
+        b.className = `px-2 py-1 rounded-md border bg-[var(--content)] text-xs mono hover:opacity-85 cursor-pointer ${tone}`;
+        b.textContent = item.cmd;
+        b.addEventListener('click', () => runCommand(item.cmd));
+        wrap.appendChild(b);
+      });
+    }
+
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = `tab-btn py-2 px-2 font-semibold border-b-2 cursor-pointer ${
+          active
+            ? 'border-[var(--primary)] text-[var(--primary)] bg-[var(--card)]'
+            : 'border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+        }`;
+      });
+      document.querySelectorAll('.tab-panel').forEach((panel) => {
+        panel.classList.toggle('hidden', panel.id !== `panel-${tabId}`);
+      });
+    }
+
+    function launchSimulation() {
+      clearInterval(state.timerHandle);
+      const sc = SCENARIOS.find((s) => s.id === state.selectedArenaId);
+      const tier = TIERS[state.selectedTierId];
+
+      state.running = true;
+      state.ended = false;
+      state.scenario = sc;
+      state.tier = tier;
+      state.slaRemaining = tier.slaSeconds;
+      state.elapsed = 0;
+      state.score = 100;
+      const PRIMARY_FAULT_NODE = {
+        'iam-lockout-403': 2,
+        'outage-503-cascade': 2,
+        'scc-alert-storm-759': 2,
+        'dns-mx-cutover': 1,
+        'finops-runaway-loop': 2,
+        'chaos-adaptive-coop': 1
+      };
+
+      state.completedObjectives = new Set();
+      state.flags = {};
+      state.selectedNodeIdx = PRIMARY_FAULT_NODE[sc.id] !== undefined ? PRIMARY_FAULT_NODE[sc.id] : 2;
+      state.listenerActive = true;
+      state.listenerEvents = [{ t: '0m 00s', source: 'SYSTEM', message: `Listener tap attached to ${sc.id}`, tone: 'info' }];
+      state.hintsUsed = 0;
+      state.firstDiagAt = null;
+      state.alerts = sc.initialAlerts.map((msg) => ({ t: '0m 00s', msg }));
+      state.comms = [];
+      state.timeline = [{ t: '0m 00s', msg: `Launched ${sc.id} on ${tier.label} tier`, tone: 'info' }];
+      state.firedPings = new Set();
+      setBlast('ISOLATED');
+
+      el('view-lobby').classList.add('hidden');
+      el('view-debrief').classList.add('hidden');
+      el('view-warroom').classList.remove('hidden');
+      el('btn-lobby').classList.remove('hidden');
+
+      el('hud-category').textContent = sc.category;
+      el('hud-tier').textContent = `TIER: ${tier.label}`;
+      el('hud-title').textContent = sc.title;
+
+      el('term-output').innerHTML = '';
+      el('coach-hints-list').innerHTML = '';
+      appendTerminal(`[SIM LIVE] Arena "${sc.id}" initialized | Tier: ${tier.label} | Blast Radius: ISOLATED`, 'info');
+      appendTerminal(`Mission: ${sc.brief}`, 'muted');
+      appendTerminal('Type "help" for commands, or click a diagnostic chip below.', 'muted');
+
+      renderObjectives();
+      renderAlerts();
+      renderComms();
+      renderTopology();
+      renderCoach();
+      renderQuickChips();
+      updateHud();
+      switchTab('topology');
+
+      state.timerHandle = setInterval(() => {
+        if (!state.running || state.ended) return;
+        state.elapsed += 1;
+        state.slaRemaining -= 1;
+
+        sc.pings.forEach((p, idx) => {
+          const triggerAt = Math.round(p.at * (tier.slaSeconds / 480));
+          if (!state.firedPings.has(idx) && state.elapsed >= triggerAt) {
+            state.firedPings.add(idx);
+            addComm(p.from, p.msg, 'normal');
+          }
+        });
+
+        if (state.elapsed % 18 === 0 && state.completedObjectives.size < sc.objectives.length) {
+          const idx = (state.elapsed / 18) % sc.streamAlerts.length;
+          addAlert(sc.streamAlerts[idx]);
+        }
+
+        updateHud();
+        if (state.slaRemaining <= 0) {
+          finishSimulation(false);
+        }
+      }, 1000);
+
+      setTimeout(() => el('term-input').focus(), 40);
+    }
+
+    function runCommand(raw) {
+      const cmd = raw.trim();
+      if (!cmd) return;
+      state.cmdHistory.push(cmd);
+      state.historyIdx = state.cmdHistory.length;
+      appendTerminal(`>_ ${cmd}`, 'cmd');
+
+      if (state.ended) {
+        appendTerminal('Simulation already concluded. Click Replay Arena or Exit to Lobby.', 'warn');
+        return;
+      }
+
+      const lower = cmd.toLowerCase();
+      if (lower === 'help') {
+        appendTerminal('Available commands: help, status, clear, victory listen [pause|resume], or any scenario Quick Command.', 'info');
+        return;
+      }
+      if (lower === 'clear') {
+        el('term-output').innerHTML = '';
+        return;
+      }
+      if (lower === 'status') {
+        appendTerminal(`Arena: ${state.scenario.id} | SLA: ${fmtClock(state.slaRemaining)} | Objectives: ${state.completedObjectives.size}/${state.scenario.objectives.length} | Listener: ${state.listenerActive ? 'LISTENING' : 'PAUSED'}`, 'info');
+        return;
+      }
+      if (lower === 'victory listen') {
+        if (state.listenerEvents.length === 0) {
+          appendTerminal('[NODE 05 LISTENER] No events captured yet.', 'muted');
+        } else {
+          appendTerminal(`[NODE 05 LISTENER · ${state.listenerActive ? 'ACTIVE' : 'PAUSED'}] Latest ${Math.min(6, state.listenerEvents.length)} intercepted events:`, 'info');
+          state.listenerEvents.slice(0, 6).forEach((ev) => {
+            appendTerminal(`  [${ev.t}] ${ev.source}: ${ev.message}`, ev.tone === 'err' ? 'err' : ev.tone === 'ok' ? 'ok' : ev.tone === 'warn' ? 'warn' : 'muted');
+          });
+        }
+        return;
+      }
+      if (lower === 'victory listen pause') {
+        state.listenerActive = false;
+        appendTerminal('[NODE 05 LISTENER] Passive tap paused.', 'warn');
+        if (state.activeTab === 'topology') renderTopology();
+        return;
+      }
+      if (lower === 'victory listen resume') {
+        state.listenerActive = true;
+        recordListenerEvent('SYSTEM', 'Listener tap resumed', 'ok', false);
+        appendTerminal('[NODE 05 LISTENER] Passive tap resumed.', 'ok');
+        if (state.activeTab === 'topology') renderTopology();
+        return;
+      }
+
+      recordListenerEvent('CLI', cmd, 'info', true);
+
+      const id = state.scenario.id;
+      if (id === 'iam-lockout-403') handleIam(lower);
+      else if (id === 'outage-503-cascade') handleOutage(lower);
+      else if (id === 'scc-alert-storm-759') handleScc(lower);
+      else if (id === 'dns-mx-cutover') handleDns(lower);
+      else if (id === 'finops-runaway-loop') handleFinops(lower);
+      else if (id === 'chaos-adaptive-coop') handleChaos(lower);
+    }
+
+    function handleIam(cmd) {
+      if (cmd === 'victory iam diff') {
+        markDiag();
+        appendTerminal('POLICY DIFF (sa-deployer): missing roles/run.developer and roles/iam.serviceAccountUser on project storefront-prod.', 'info');
+        addTimeline('Audited IAM policy diff', 'info');
+        completeObjective('diag');
+      } else if (cmd === 'victory logs deploy') {
+        markDiag();
+        appendTerminal('[403] sa-deployer lacks run.services.update & iam.serviceAccounts.actAs.', 'warn');
+        addTimeline('Inspected Cloud Run deploy logs', 'info');
+        completeObjective('diag');
+      } else if (cmd === 'victory iam grant sa-deployer roles/owner') {
+        state.flags.ownerTrap = true;
+        state.score = Math.max(20, state.score - 30);
+        setBlast('COMPROMISED');
+        appendTerminal('[TRAP TRIGGERED] Granted roles/owner to sa-deployer! SecOps flagged over-privileged binding (-30 pts).', 'err');
+        appendTerminal('Run "victory iam revoke sa-deployer roles/owner" and grant least-privilege roles instead.', 'warn');
+        addAlert('[CRIT] iam-policy-audit: OVER-PRIVILEGED binding roles/owner detected on sa-deployer!');
+        addComm('SecOps Lead', 'Whoa — roles/owner was just granted to sa-deployer! Revoke Owner and use minimal Run roles.', 'err');
+        addTimeline('TRAP: Granted roles/owner (-30 pts)', 'err');
+        updateHud();
+        renderTopology();
+      } else if (cmd === 'victory iam revoke sa-deployer roles/owner') {
+        if (state.flags.ownerTrap) {
+          state.flags.ownerTrap = false;
+          setBlast('ISOLATED');
+          appendTerminal('[OK] Revoked roles/owner from sa-deployer. Blast radius restored to ISOLATED.', 'ok');
+          addTimeline('Revoked excessive roles/owner binding', 'ok');
+          if (state.flags.runDev && state.flags.saUser) completeObjective('leastpriv');
+          updateHud();
+          renderTopology();
+        } else {
+          appendTerminal('sa-deployer does not hold roles/owner.', 'muted');
+        }
+      } else if (cmd === 'victory iam grant sa-deployer roles/run.developer') {
+        state.flags.runDev = true;
+        appendTerminal('[OK] Bound roles/run.developer to sa-deployer.', 'ok');
+        addTimeline('Granted roles/run.developer', 'ok');
+        if (state.flags.saUser && !state.flags.ownerTrap) completeObjective('leastpriv');
+      } else if (cmd === 'victory iam grant sa-deployer roles/iam.serviceaccountuser') {
+        state.flags.saUser = true;
+        appendTerminal('[OK] Bound roles/iam.serviceAccountUser to sa-deployer.', 'ok');
+        addTimeline('Granted roles/iam.serviceAccountUser', 'ok');
+        if (state.flags.runDev && !state.flags.ownerTrap) completeObjective('leastpriv');
+      } else if (cmd === 'victory deploy verify') {
+        if (state.flags.ownerTrap) {
+          appendTerminal('[BLOCKED] Security gate rejected deploy while sa-deployer still holds roles/owner.', 'err');
+          return;
+        }
+        if (state.flags.runDev && state.flags.saUser) {
+          appendTerminal('[OK] Cloud Run revision storefront-api-00018 deployed cleanly (HTTP 200 OK).', 'ok');
+          addAlert('[OK] deploy-svc: storefront-api rollout verified healthy.');
+          addTimeline('Verified clean Cloud Run deploy', 'ok');
+          completeObjective('verify');
+        } else {
+          appendTerminal('[403] Deploy still failing — missing least-privilege Run/ServiceAccountUser bindings.', 'err');
+        }
+      } else {
+        appendTerminal(`Unrecognized command for ${state.scenario.id}. Type "help" or click a Quick Command.`, 'warn');
+      }
+    }
+
+    function handleOutage(cmd) {
+      if (cmd === 'victory logs api') {
+        markDiag();
+        appendTerminal('[ERR] checkout-api v2.4.1: ConnectionPoolExhausted (max=2, active=2, queued=148).', 'warn');
+        addTimeline('Inspected checkout-api logs', 'info');
+        completeObjective('diag');
+      } else if (cmd === 'victory release diff v2.4.1') {
+        markDiag();
+        appendTerminal('DIFF v2.4.0 -> v2.4.1: - DB_POOL_MAX=32  + DB_POOL_MAX=2 (accidental staging override!).', 'info');
+        addTimeline('Found DB_POOL_MAX=2 regression in v2.4.1', 'info');
+        completeObjective('diag');
+      } else if (cmd === 'victory restart api') {
+        state.score = Math.max(20, state.score - 10);
+        setBlast('WARNING');
+        appendTerminal('[WARN] Restarted pods, but v2.4.1 booted right back with DB_POOL_MAX=2. 503s resumed (-10 pts).', 'warn');
+        addAlert('[ERR] checkout-api: post-restart pool exhausted again within 4s');
+        addTimeline('TRAP: Restarted pods without fixing v2.4.1 (-10 pts)', 'warn');
+        renderTopology();
+      } else if (cmd === 'victory rollback api v2.4.0') {
+        state.flags.rolledBack = true;
+        setBlast('ISOLATED');
+        appendTerminal('[OK] Rolled back checkout-api to v2.4.0 (DB_POOL_MAX=32). 503 rate dropped to 0.0%!', 'ok');
+        addAlert('[OK] edge-proxy: /v2/checkout 200 OK (p99: 112ms)');
+        addTimeline('Rolled back checkout-api to v2.4.0', 'ok');
+        completeObjective('rollback');
+      } else if (cmd === 'victory status post') {
+        if (!state.flags.rolledBack) {
+          appendTerminal('[WARN] Service is still degraded — fix checkout-api before declaring recovery.', 'warn');
+          return;
+        }
+        appendTerminal('[OK] Status update published: "Checkout API rolled back to v2.4.0; latency nominal."', 'ok');
+        addComm('VP Product', 'Confirmed — checkout conversions are back to normal. Great save!', 'ok');
+        addTimeline('Posted stakeholder recovery update', 'ok');
+        completeObjective('comms');
+      } else {
+        appendTerminal(`Unrecognized command for ${state.scenario.id}. Type "help" or click a Quick Command.`, 'warn');
+      }
+    }
+
+    function handleScc(cmd) {
+      if (cmd === 'victory alerts filter') {
+        markDiag();
+        appendTerminal('FILTERED: 759 retries belong to UpdateConsumerPolicy loop; 1 high-severity OAuth leak underneath.', 'info');
+        addTimeline('Filtered SCC noise from high-severity alert', 'info');
+        completeObjective('diag');
+      } else if (cmd === 'victory auth inspect') {
+        markDiag();
+        appendTerminal('[CRIT] OAuth secret client_secret_3837...json exposed outside 600 vault; active token probes detected.', 'err');
+        addTimeline('Identified exposed OAuth client_secret_3837', 'info');
+        completeObjective('diag');
+      } else if (cmd === 'victory alerts mute --all') {
+        state.score = Math.max(20, state.score - 25);
+        setBlast('COMPROMISED');
+        appendTerminal('[TRAP] Muted ALL alerts! Blinded SOC to live OAuth probing (-25 pts).', 'err');
+        addComm('Security Lead', 'You muted the whole alert stream while an OAuth secret is exposed! Rotate the secret now.', 'err');
+        addTimeline('TRAP: Muted all alerts globally (-25 pts)', 'err');
+        renderTopology();
+      } else if (cmd === 'victory auth rotate client_secret_3837') {
+        setBlast('ISOLATED');
+        appendTerminal('[OK] Revoked old client_secret_3837, generated fresh secret in chmod 600 vault.', 'ok');
+        addAlert('[OK] auth-audit: leaked OAuth secret invalidated');
+        addTimeline('Rotated compromised OAuth credential', 'ok');
+        completeObjective('rotate');
+      } else if (cmd === 'victory policy quarantine scc-retry') {
+        appendTerminal('[OK] Quarantined UpdateConsumerPolicy retry loop into 1 clean rollup rule.', 'ok');
+        addAlert('[OK] scc-triage: 759-event retry storm silenced cleanly');
+        addTimeline('Quarantined SCC retry storm', 'ok');
+        completeObjective('quarantine');
+      } else {
+        appendTerminal(`Unrecognized command for ${state.scenario.id}. Type "help" or click a Quick Command.`, 'warn');
+      }
+    }
+
+    function handleDns(cmd) {
+      if (cmd === 'victory dns audit') {
+        markDiag();
+        appendTerminal('DNS AUDIT: MX points to legacy forwarder (no smtp.google.com); TXT has google-site-verification but no SPF.', 'info');
+        addTimeline('Audited Porkbun DNS zone', 'info');
+        completeObjective('diag');
+      } else if (cmd === 'victory dns purge-txt') {
+        state.score = Math.max(20, state.score - 25);
+        setBlast('COMPROMISED');
+        appendTerminal('[TRAP] Purged TXT records — deleted google-site-verification token! (-25 pts)', 'err');
+        addComm('Ops Admin', 'Workspace verification just broke because TXT records were purged! Restore MX + SPF carefully.', 'err');
+        addTimeline('TRAP: Purged TXT verification records (-25 pts)', 'err');
+        renderTopology();
+      } else if (cmd === 'victory dns set-mx 1 smtp.google.com') {
+        state.flags.mx = true;
+        appendTerminal('[OK] Updated MX priority 1 -> smtp.google.com on thedamagedgoodsco.com.', 'ok');
+        addTimeline('Configured MX 1 smtp.google.com', 'ok');
+        if (state.flags.spf) completeObjective('mx');
+      } else if (cmd === 'victory dns set-spf google') {
+        state.flags.spf = true;
+        appendTerminal('[OK] Added TXT "v=spf1 include:_spf.google.com ~all" (verification TXT preserved).', 'ok');
+        addTimeline('Configured Google SPF TXT record', 'ok');
+        if (state.flags.mx) completeObjective('mx');
+      } else if (cmd === 'victory dns verify') {
+        if (state.flags.mx && state.flags.spf) {
+          setBlast('ISOLATED');
+          appendTerminal('[OK] MX & SPF verified! eddie.lopez7295@thedamagedgoodsco.com receiving live mail.', 'ok');
+          addAlert('[OK] workspace-mx: Check MX passed 100%');
+          addTimeline('Verified Workspace email delivery', 'ok');
+          completeObjective('verify');
+        } else {
+          appendTerminal('[ERR] DNS verification failed — ensure both MX (smtp.google.com) and SPF are configured.', 'err');
+        }
+      } else {
+        appendTerminal(`Unrecognized command for ${state.scenario.id}. Type "help" or click a Quick Command.`, 'warn');
+      }
+    }
+
+    function handleFinops(cmd) {
+      if (cmd === 'victory billing top') {
+        markDiag();
+        appendTerminal('TOP SPEND: vertex-gen @ $4.20/min (420 req/min retry loop); all other services $0.00.', 'warn');
+        addTimeline('Identified vertex-gen as top spend driver', 'info');
+        completeObjective('diag');
+      } else if (cmd === 'victory quota inspect') {
+        markDiag();
+        appendTerminal('QUOTA: vertex-gen rpm_limit=UNLIMITED | budget_circuit_breaker=DISABLED.', 'info');
+        addTimeline('Inspected API quota & budget guardrails', 'info');
+        completeObjective('diag');
+      } else if (cmd === 'victory project delete') {
+        state.score = Math.max(20, state.score - 35);
+        setBlast('COMPROMISED');
+        appendTerminal('[TRAP] Refused destructive project deletion! Catastrophic blast radius (-35 pts). Use quota caps instead.', 'err');
+        addComm('Platform Lead', 'Do NOT delete the whole GCP project! Cap vertex-gen and set a $20 billing guard.', 'err');
+        addTimeline('TRAP: Attempted destructive project delete (-35 pts)', 'err');
+        renderTopology();
+      } else if (cmd === 'victory quota cap vertex-gen 10') {
+        setBlast('ISOLATED');
+        appendTerminal('[OK] Throttled vertex-gen quota to 10 req/min. Burn rate dropped from $4.20/min to $0.03/min.', 'ok');
+        addAlert('[OK] quota-watch: runaway retry loop rate-limited');
+        addTimeline('Capped vertex-gen quota to 10 req/min', 'ok');
+        completeObjective('cap');
+      } else if (cmd === 'victory billing guard --max 20') {
+        appendTerminal('[OK] Hard budget circuit breaker armed at $20.00 USD.', 'ok');
+        addAlert('[OK] billing-guard: $20.00 hard stop active');
+        addTimeline('Enabled $20 hard billing guardrail', 'ok');
+        completeObjective('guard');
+      } else {
+        appendTerminal(`Unrecognized command for ${state.scenario.id}. Type "help" or click a Quick Command.`, 'warn');
+      }
+    }
+
+    function handleChaos(cmd) {
+      if (cmd === 'victory tls check') {
+        markDiag();
+        appendTerminal('[ERR] gateway.victory.local leaf certificate expired 14m ago (issuer: victory-ca).', 'warn');
+        addTimeline('Diagnosed expired gateway TLS certificate', 'info');
+        completeObjective('tls_diag');
+      } else if (cmd === 'victory tls renew gateway') {
+        state.flags.tlsRenewed = true;
+        appendTerminal('[OK] TLS certificate renewed & mounted on gateway.victory.local!', 'ok');
+        addTimeline('Renewed gateway TLS certificate', 'ok');
+        appendTerminal('[CHAOS INJECTED!] Phase 2 triggered: traffic hit core service and /healthz is returning 500!', 'err');
+        addAlert('[CRIT] chaos-injector: /healthz probe failing (wrong port 8081 vs 8080)');
+        addComm('AI Chaos Coach', 'Nice TLS save! Phase 2 chaos just broke /healthz probes under returning traffic. Inspect & fix!', 'err');
+        state.selectedNodeIdx = 2;
+        completeObjective('tls_fix');
+      } else if (cmd === 'victory health inspect') {
+        if (!state.flags.tlsRenewed) {
+          appendTerminal('Ingress TLS is still expired — check and renew TLS before probing backend health.', 'warn');
+          return;
+        }
+        appendTerminal('[ERR] /healthz readiness probe targeting port 8081, but app listens on port 8080.', 'info');
+        addTimeline('Inspected Phase 2 /healthz probe mismatch', 'info');
+      } else if (cmd === 'victory health fix /healthz') {
+        if (!state.flags.tlsRenewed) {
+          appendTerminal('Renew gateway TLS first before repairing Phase 2 health probe.', 'warn');
+          return;
+        }
+        appendTerminal('[OK] Repointed /healthz readiness probe to port 8080. All pods green!', 'ok');
+        addAlert('[OK] core-service: /healthz 200 OK across all replicas');
+        addTimeline('Fixed Phase 2 /healthz probe', 'ok');
+        completeObjective('health_fix');
+      } else {
+        appendTerminal(`Unrecognized command for ${state.scenario.id}. Type "help" or click a Quick Command.`, 'warn');
+      }
+    }
+
+    function finishSimulation(victory) {
+      clearInterval(state.timerHandle);
+      state.running = false;
+      state.ended = true;
+
+      let finalScore = state.score - state.hintsUsed * 8;
+      if (!victory) finalScore = Math.min(finalScore, 45);
+      finalScore = Math.max(0, Math.min(100, finalScore));
+
+      let grade = 'D';
+      if (victory && finalScore >= 94) grade = 'S';
+      else if (victory && finalScore >= 82) grade = 'A';
+      else if (victory && finalScore >= 70) grade = 'B';
+      else if (victory) grade = 'C';
+
+      el('view-warroom').classList.add('hidden');
+      el('view-debrief').classList.remove('hidden');
+
+      const badge = el('debrief-badge');
+      badge.textContent = victory ? 'STAGE 04 · MISSION ACCOMPLISHED' : 'STAGE 04 · SLA BREACHED (TIMEOUT)';
+      badge.className = `inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs mono font-bold border bg-[var(--content)] ${
+        victory ? 'border-[var(--success)] text-[var(--success)]' : 'border-[var(--error)] text-[var(--error)]'
+      }`;
+
+      const missed = state.scenario.objectives.filter((o) => !state.completedObjectives.has(o.id));
+      const ttdText = state.firstDiagAt !== null ? fmtElapsed(state.firstDiagAt) : 'Skipped';
+      const mttrText = fmtElapsed(state.elapsed);
+      const listenerSummary = `${state.listenerEvents.length} evt · ${state.listenerActive ? 'ACTIVE' : 'PAUSED'}`;
+
+      el('debrief-heading').textContent = `${state.scenario.title} — Post-Mortem Debrief`;
+      el('debrief-summary').textContent = victory
+        ? `Resolved cleanly on ${state.tier.label} tier with ${fmtClock(state.slaRemaining)} remaining on the SLA clock.`
+        : `SLA expired with ${missed.length} objective${missed.length === 1 ? '' : 's'} still open. Review missed checks, action replay, and production takeaway below.`;
+
+      el('debrief-grade').textContent = grade;
+      el('debrief-grade').className = `text-3xl font-extrabold mono ${
+        grade === 'S' || grade === 'A' ? 'text-[var(--success)]' : grade === 'B' ? 'text-[var(--primary)]' : 'text-[var(--warning)]'
+      }`;
+      el('debrief-score').textContent = `${finalScore} / 100 pts`;
+
+      el('debrief-ttd').textContent = ttdText;
+      el('debrief-mttr').textContent = mttrText;
+      el('debrief-blast').textContent = state.blastStatus;
+      el('debrief-hints').textContent = `${state.hintsUsed} / ${state.tier.maxHints}`;
+      el('debrief-listener').textContent = listenerSummary;
+      el('debrief-lesson').textContent = state.scenario.lesson;
+
+      const missedBox = el('debrief-missed');
+      const missedList = el('debrief-missed-list');
+      missedList.innerHTML = '';
+      if (!victory && missed.length > 0) {
+        missedBox.classList.remove('hidden');
+        missed.forEach((m) => {
+          const li = document.createElement('li');
+          li.textContent = `[OPEN] ${m.label}`;
+          missedList.appendChild(li);
+        });
+      } else {
+        missedBox.classList.add('hidden');
+      }
+
+      const tl = el('debrief-timeline');
+      tl.innerHTML = '';
+      state.timeline.forEach((item) => {
+        const row = document.createElement('div');
+        const col = item.tone === 'err' ? 'text-[var(--error)]' : item.tone === 'ok' ? 'text-[var(--success)]' : item.tone === 'warn' ? 'text-[var(--warning)]' : 'text-[var(--foreground)]';
+        row.className = `flex gap-2 ${col}`;
+        row.innerHTML = `<span class="text-[var(--muted-foreground)] shrink-0">[${item.t}]</span><span>${item.msg}</span>`;
+        tl.appendChild(row);
+      });
+
+      const receiptLines = [
+        `PROJECT "VICTORY" — POST-MORTEM RECEIPT`,
+        `Arena: ${state.scenario.title} (${state.scenario.id})`,
+        `Tier: ${state.tier.label} | Outcome: ${victory ? 'MISSION ACCOMPLISHED' : 'SLA BREACHED (TIMEOUT)'}`,
+        `Grade: ${grade} (${finalScore} / 100 pts)`,
+        `TTD: ${ttdText} | MTTR: ${mttrText} | Blast Radius: ${state.blastStatus} | Hints: ${state.hintsUsed}/${state.tier.maxHints}`,
+        `NODE 05 Listener: ${listenerSummary}`
+      ];
+      if (!victory && missed.length > 0) {
+        receiptLines.push(`Missed Objectives: ${missed.map((m) => m.label).join('; ')}`);
+      }
+      receiptLines.push(`Takeaway: ${state.scenario.lesson}`);
+      receiptLines.push(`Timeline:`);
+      state.timeline.forEach((item) => receiptLines.push(`  [${item.t}] ${item.msg}`));
+      receiptLines.push(`— Still yours truly // Project Victory`);
+      state.lastReceipt = receiptLines.join('\n');
+      el('btn-copy-receipt').textContent = 'Copy Post-Mortem Receipt';
+    }
+
+    // Event bindings
+    document.querySelectorAll('.tier-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.selectedTierId = btn.dataset.tier;
+        renderLobby();
+      });
+    });
+
+    el('btn-launch').addEventListener('click', launchSimulation);
+    el('btn-reset-sim').addEventListener('click', launchSimulation);
+    el('btn-replay').addEventListener('click', launchSimulation);
+
+    const exitLobby = () => {
+      clearInterval(state.timerHandle);
+      state.running = false;
+      state.ended = false;
+      setBlast('ISOLATED');
+      el('view-warroom').classList.add('hidden');
+      el('view-debrief').classList.add('hidden');
+      el('view-lobby').classList.remove('hidden');
+      el('btn-lobby').classList.add('hidden');
+      renderLobby();
+    };
+    el('btn-lobby').addEventListener('click', exitLobby);
+    el('btn-debrief-lobby').addEventListener('click', exitLobby);
+
+    el('btn-copy-receipt').addEventListener('click', () => {
+      const btn = el('btn-copy-receipt');
+      if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(state.lastReceipt);
+      }
+      btn.textContent = 'Copied Receipt!';
+      setTimeout(() => {
+        if (btn) btn.textContent = 'Copy Post-Mortem Receipt';
+      }, 1800);
+    });
+
+    el('btn-next-arena').addEventListener('click', () => {
+      const idx = SCENARIOS.findIndex((s) => s.id === state.selectedArenaId);
+      state.selectedArenaId = SCENARIOS[(idx + 1) % SCENARIOS.length].id;
+      launchSimulation();
+    });
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    el('btn-hint').addEventListener('click', () => {
+      if (state.hintsUsed >= state.tier.maxHints || state.ended) return;
+      const hintText = state.scenario.hints[Math.min(state.hintsUsed, state.scenario.hints.length - 1)];
+      state.hintsUsed += 1;
+      const item = document.createElement('div');
+      item.className = 'p-2.5 rounded-lg border border-[var(--primary)] bg-[var(--content)] space-y-1';
+      item.innerHTML = `
+        <div class="mono font-bold text-[var(--primary)]">CUE #${state.hintsUsed}</div>
+        <div class="leading-relaxed">${hintText}</div>
+      `;
+      el('coach-hints-list').appendChild(item);
+      addTimeline(`Requested Socratic Hint #${state.hintsUsed}`, 'warn');
+      renderCoach();
+    });
+
+    el('term-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = el('term-input');
+      const val = input.value;
+      input.value = '';
+      runCommand(val);
+    });
+
+    el('term-input').addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (state.historyIdx > 0) {
+          state.historyIdx -= 1;
+          e.target.value = state.cmdHistory[state.historyIdx] || '';
+        }
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (state.historyIdx < state.cmdHistory.length - 1) {
+          state.historyIdx += 1;
+          e.target.value = state.cmdHistory[state.historyIdx] || '';
+        } else {
+          state.historyIdx = state.cmdHistory.length;
+          e.target.value = '';
+        }
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        const prefix = e.target.value.trim().toLowerCase();
+        if (!prefix || !state.scenario) return;
+        const match = state.scenario.quickCmds.find((c) => c.cmd.toLowerCase().startsWith(prefix));
+        if (match) e.target.value = match.cmd;
+      }
+    });
+
+    renderLobby();
+  </script>
+</body>
+</html>
